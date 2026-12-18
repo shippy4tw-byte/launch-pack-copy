@@ -558,8 +558,11 @@
         <div class="edit-actions">
           <button class="btn" type="button" id="edit-toggle" aria-pressed="false">Edit</button>
           <button class="btn btn-primary" type="button" id="save-edits" hidden>Save</button>
+          <button class="btn" type="button" id="import-jd">Import job description</button>
+          <input id="import-file" type="file" accept=".docx,.html,.htm,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/html" hidden />
         </div>
         <p class="edit-status" id="edit-status" hidden></p>
+        <p class="edit-status" id="import-status" hidden></p>
       </div>
     </div>
   </header>
@@ -761,6 +764,7 @@
           ["summary", "duties", "ksa", "minimum", "preferred", "benefits"].forEach((key) => {
             if (Array.isArray(edit[key])) role[key] = edit[key].slice();
           });
+          if (Array.isArray(edit.physical)) role.physical = edit.physical.map((row) => ({ activity: row.activity, level: row.level }));
         });
       } catch (err) {
         /* Keep the source job descriptions if saved edits cannot be read. */
@@ -776,7 +780,8 @@
           ksa: role.ksa,
           minimum: role.minimum,
           preferred: role.preferred,
-          benefits: role.benefits
+          benefits: role.benefits,
+          physical: role.physical
         };
       });
       localStorage.setItem(EDIT_STORE, JSON.stringify(saved));
@@ -1348,6 +1353,208 @@
       return zipStore(files);
     }
 
+    function setImportStatus(message) {
+      const status = document.getElementById("import-status");
+      status.hidden = !message;
+      status.textContent = message || "";
+    }
+
+    function roleByTitle(title) {
+      const wanted = String(title || "").replace(/\s+/g, " ").trim().toLowerCase();
+      if (!wanted) return null;
+      return POSITIONS.find((role) => role.title.toLowerCase() === wanted) || null;
+    }
+
+    function normalizeImported(parsed) {
+      const required = ["summary", "duties", "ksa", "minimum", "preferred", "benefits", "physical"];
+      required.forEach((key) => {
+        if (!Array.isArray(parsed[key]) || !parsed[key].length) {
+          throw new Error("The file is missing " + key + ".");
+        }
+      });
+      return parsed;
+    }
+
+    function applyImport(parsed) {
+      const matched = roleByTitle(parsed.title);
+      const selected = state.view === "role" ? byId[state.id] : null;
+      const role = matched || selected;
+      if (!role) throw new Error("Select a position first, or use a file that includes the position title.");
+      role.summary = parsed.summary.slice();
+      role.duties = parsed.duties.slice();
+      role.ksa = parsed.ksa.slice();
+      role.minimum = parsed.minimum.slice();
+      role.preferred = parsed.preferred.slice();
+      role.benefits = parsed.benefits.slice();
+      role.physical = parsed.physical.map((row) => ({ activity: row.activity, level: row.level }));
+      persistEdits();
+      state.editMode = false;
+      select("role", role.id);
+      const source = matched ? "the position title in the file" : "the selected position";
+      setImportStatus("Imported " + role.title + " from " + source + ". The detail pane now shows the imported job description.");
+    }
+
+    function sectionKey(text) {
+      const value = text.replace(/\s+/g, " ").trim().toLowerCase().replace(/:$/, "");
+      if (value === "job summary") return "summary";
+      if (value === "essential functions") return "duties";
+      if (value === "knowledge, skills, abilities" || value === "knowledge, skills, and abilities") return "ksa";
+      if (value === "minimum requirements") return "minimum";
+      if (value === "preferred qualifications") return "preferred";
+      if (value === "benefits") return "benefits";
+      return null;
+    }
+
+    function levelFromMarks(marks) {
+      const levels = ["never", "occasionally", "frequently", "constantly"];
+      const index = marks.findIndex((mark) => /x/i.test(mark));
+      return index >= 0 ? levels[index] : null;
+    }
+
+    function parseHtmlJobDescription(html) {
+      const doc = new DOMParser().parseFromString(html, "text/html");
+      const text = doc.body ? doc.body.innerText : "";
+      const titleMatch = text.match(/Position Title:\s*(.+)/i);
+      const parsed = { title: titleMatch ? titleMatch[1].trim() : "", summary: [], duties: [], ksa: [], minimum: [], preferred: [], benefits: [], physical: [] };
+      const headings = Array.from(doc.querySelectorAll("h2"));
+      headings.forEach((heading) => {
+        const key = sectionKey(heading.textContent || "");
+        if (!key) return;
+        let node = heading.nextElementSibling;
+        while (node && node.tagName !== "H2" && node.tagName !== "TABLE") {
+          if (key === "summary" && node.tagName === "P") {
+            const value = node.textContent.replace(/\s+/g, " ").trim();
+            if (value) parsed.summary.push(value);
+          }
+          if (node.tagName === "UL") {
+            Array.from(node.querySelectorAll("li")).forEach((item) => {
+              const value = item.textContent.replace(/\s+/g, " ").trim();
+              if (value) parsed[key].push(value);
+            });
+          }
+          node = node.nextElementSibling;
+        }
+      });
+      const table = doc.querySelector("table");
+      if (table) {
+        Array.from(table.querySelectorAll("tr")).slice(1).forEach((row) => {
+          const cells = Array.from(row.querySelectorAll("td")).map((cell) => cell.textContent.trim());
+          if (cells.length >= 5) {
+            const level = levelFromMarks(cells.slice(1, 5));
+            if (cells[0] && level) parsed.physical.push({ activity: cells[0].replace(/\s+/g, " "), level: level });
+          }
+        });
+      }
+      return normalizeImported(parsed);
+    }
+
+    function readU16(view, offset) { return view.getUint16(offset, true); }
+    function readU32(view, offset) { return view.getUint32(offset, true); }
+
+    async function inflateRaw(bytes) {
+      if (typeof DecompressionStream === "undefined") throw new Error("This browser cannot read a compressed Word file.");
+      const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+      return new Uint8Array(await new Response(stream).arrayBuffer());
+    }
+
+    async function unzipEntries(buffer) {
+      const bytes = new Uint8Array(buffer);
+      const view = new DataView(buffer);
+      let eocd = -1;
+      for (let i = bytes.length - 22; i >= 0; i--) {
+        if (readU32(view, i) === 0x06054b50) { eocd = i; break; }
+      }
+      if (eocd < 0) throw new Error("That file is not a readable Word document.");
+      const count = readU16(view, eocd + 10);
+      let offset = readU32(view, eocd + 16);
+      const entries = {};
+      const decoder = new TextDecoder();
+      for (let i = 0; i < count; i++) {
+        if (readU32(view, offset) !== 0x02014b50) throw new Error("That Word document is damaged.");
+        const method = readU16(view, offset + 10);
+        const compressedSize = readU32(view, offset + 20);
+        const nameLen = readU16(view, offset + 28);
+        const extraLen = readU16(view, offset + 30);
+        const commentLen = readU16(view, offset + 32);
+        const localOffset = readU32(view, offset + 42);
+        const name = decoder.decode(bytes.slice(offset + 46, offset + 46 + nameLen));
+        const localNameLen = readU16(view, localOffset + 26);
+        const localExtraLen = readU16(view, localOffset + 28);
+        const dataStart = localOffset + 30 + localNameLen + localExtraLen;
+        const compressed = bytes.slice(dataStart, dataStart + compressedSize);
+        let data = compressed;
+        if (method === 8) data = await inflateRaw(compressed);
+        else if (method !== 0) throw new Error("That Word document uses an unsupported compression method.");
+        entries[name] = data;
+        offset += 46 + nameLen + extraLen + commentLen;
+      }
+      return entries;
+    }
+
+    function localChildren(node, localName) {
+      return Array.from(node.childNodes).filter((child) => (child.localName || child.nodeName) === localName);
+    }
+
+    function descendantsByLocalName(node, localName) {
+      return Array.from(node.getElementsByTagName("*")).filter((child) => (child.localName || child.nodeName) === localName);
+    }
+
+    function paragraphText(paragraph) {
+      const texts = descendantsByLocalName(paragraph, "t").map((node) => node.textContent || "");
+      return texts.join("").replace(/\s+/g, " ").trim();
+    }
+
+    function parseDocxXml(xml) {
+      const doc = new DOMParser().parseFromString(xml, "application/xml");
+      if (!doc.documentElement || (doc.documentElement.localName || "") === "parsererror") {
+        throw new Error("The Word document text could not be read.");
+      }
+      const parsed = { title: "", summary: [], duties: [], ksa: [], minimum: [], preferred: [], benefits: [], physical: [] };
+      let current = null;
+      const body = descendantsByLocalName(doc, "body")[0];
+      if (!body) throw new Error("The Word document text could not be read.");
+      Array.from(body.childNodes).forEach((node) => {
+        const name = node.localName || node.nodeName;
+        if (name === "p") {
+          const text = paragraphText(node);
+          if (!text) return;
+          const titleMatch = text.match(/^Position Title:\s*(.+)$/i);
+          if (titleMatch) parsed.title = titleMatch[1].trim();
+          const key = sectionKey(text);
+          if (key) { current = key; return; }
+          if (/^Employee Signature:/i.test(text) || /^ACTIVITY/i.test(text)) { current = null; return; }
+          if (current === "summary") parsed.summary.push(text);
+          else if (current && current !== "physical" && !/^Position Title:|^Salary Grade:|^Job Code:|^Direct Reporting Staff:|^FLSA Status:|^Reports to:|^Department:|^Revolving Door:|^Work Location:/i.test(text)) {
+            parsed[current].push(text);
+          }
+        } else if (name === "tbl") {
+          const rows = descendantsByLocalName(node, "tr");
+          rows.slice(1).forEach((row) => {
+            const cells = localChildren(row, "tc").map((cell) => paragraphText(cell));
+            if (cells.length >= 5) {
+              const level = levelFromMarks(cells.slice(1, 5));
+              if (cells[0] && level) parsed.physical.push({ activity: cells[0], level: level });
+            }
+          });
+        }
+      });
+      return normalizeImported(parsed);
+    }
+
+    async function parseImportFile(file) {
+      const name = file.name.toLowerCase();
+      if (name.endsWith(".html") || name.endsWith(".htm") || file.type === "text/html") {
+        return parseHtmlJobDescription(await file.text());
+      }
+      if (name.endsWith(".docx")) {
+        const entries = await unzipEntries(await file.arrayBuffer());
+        const documentXml = entries["word/document.xml"];
+        if (!documentXml) throw new Error("The Word document is missing its main text.");
+        return parseDocxXml(new TextDecoder().decode(documentXml));
+      }
+      throw new Error("Import a .docx or .html job description file.");
+    }
+
     function exportRole(roleId) {
       captureEdits();
       const role = byId[roleId];
@@ -1418,6 +1625,21 @@
       searchInput.focus();
     });
     document.getElementById("print-view").addEventListener("click", () => window.print());
+    document.getElementById("import-jd").addEventListener("click", () => {
+      document.getElementById("import-file").click();
+    });
+    document.getElementById("import-file").addEventListener("change", async (event) => {
+      const file = event.target.files && event.target.files[0];
+      event.target.value = "";
+      if (!file) return;
+      try {
+        captureEdits();
+        const parsed = await parseImportFile(file);
+        applyImport(parsed);
+      } catch (err) {
+        setImportStatus(err && err.message ? err.message : "The job description could not be imported.");
+      }
+    });
     document.getElementById("edit-toggle").addEventListener("click", () => {
       if (state.editMode) {
         captureEdits();
