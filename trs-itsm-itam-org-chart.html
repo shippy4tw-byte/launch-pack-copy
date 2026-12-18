@@ -1183,9 +1183,10 @@
       const bold = opts.bold ? "<w:b/>" : "";
       const underline = opts.underline ? '<w:u w:val="single"/>' : "";
       const size = opts.size || 22;
-      const spacing = opts.spacing == null ? 120 : opts.spacing;
-      const numbering = opts.bullet ? '<w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr>' : "";
-      return "<w:p><w:pPr>" + numbering + '<w:spacing w:after="' + spacing + '"/>' +
+      const spacing = opts.spacing == null ? 160 : opts.spacing;
+      const before = opts.before == null ? 0 : opts.before;
+      const numbering = opts.bullet ? '<w:pStyle w:val="ListParagraph"/><w:numPr><w:ilvl w:val="0"/><w:numId w:val="1"/></w:numPr>' : "";
+      return "<w:p><w:pPr>" + numbering + '<w:spacing w:before="' + before + '" w:after="' + spacing + '" w:line="276" w:lineRule="auto"/>' +
         (opts.center ? '<w:jc w:val="center"/>' : "") +
         "</w:pPr><w:r><w:rPr>" + bold + underline +
         '<w:sz w:val="' + size + '"/><w:szCs w:val="' + size + '"/>' +
@@ -1194,7 +1195,7 @@
     }
 
     function wordLabel(label, value) {
-      return "<w:p><w:pPr><w:spacing w:after=\"40\"/></w:pPr>" +
+      return "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"60\" w:line=\"276\" w:lineRule=\"auto\"/></w:pPr>" +
         "<w:r><w:rPr><w:b/><w:sz w:val=\"22\"/><w:szCs w:val=\"22\"/><w:rFonts w:ascii=\"Calibri\" w:hAnsi=\"Calibri\"/></w:rPr>" +
         "<w:t xml:space=\"preserve\">" + xmlEscape(label) + "</w:t></w:r>" +
         "<w:r><w:rPr><w:sz w:val=\"22\"/><w:szCs w:val=\"22\"/><w:rFonts w:ascii=\"Calibri\" w:hAnsi=\"Calibri\"/></w:rPr>" +
@@ -1272,20 +1273,21 @@
       body.push(wordLabel("Department: ", role.department));
       body.push(wordLabel("Revolving Door: ", role.revolvingDoor));
       body.push(wordLabel("Work Location: ", role.location));
-      body.push(wordParagraph("Job Summary:", { bold: true, underline: true, spacing: 80 }));
-      role.summary.forEach((paragraph) => body.push(wordParagraph(paragraph, { spacing: 160 })));
-      body.push(wordParagraph("Essential Functions:", { bold: true, underline: true, spacing: 80 }));
-      role.duties.forEach((item) => body.push(wordParagraph(item, { bullet: true, spacing: 80 })));
-      body.push(wordParagraph("Knowledge, Skills, Abilities:", { bold: true, underline: true, spacing: 80 }));
-      role.ksa.forEach((item) => body.push(wordParagraph(item, { bullet: true, spacing: 80 })));
-      body.push(wordParagraph("Minimum Requirements:", { bold: true, underline: true, spacing: 80 }));
-      role.minimum.forEach((item) => body.push(wordParagraph(item, { bullet: true, spacing: 80 })));
-      body.push(wordParagraph("Preferred Qualifications:", { bold: true, underline: true, spacing: 80 }));
-      role.preferred.forEach((item) => body.push(wordParagraph(item, { bullet: true, spacing: 80 })));
+      body.push(wordParagraph("Job Summary:", { bold: true, underline: true, before: 280, spacing: 120 }));
+      role.summary.forEach((paragraph) => body.push(wordParagraph(paragraph, { spacing: 200 })));
+      body.push(wordParagraph("Essential Functions:", { bold: true, underline: true, before: 280, spacing: 120 }));
+      role.duties.forEach((item) => body.push(wordParagraph(item, { bullet: true, spacing: 120 })));
+      body.push(wordParagraph("Knowledge, Skills, Abilities:", { bold: true, underline: true, before: 280, spacing: 120 }));
+      role.ksa.forEach((item) => body.push(wordParagraph(item, { bullet: true, spacing: 120 })));
+      body.push(wordParagraph("Minimum Requirements:", { bold: true, underline: true, before: 280, spacing: 120 }));
+      role.minimum.forEach((item) => body.push(wordParagraph(item, { bullet: true, spacing: 120 })));
+      body.push(wordParagraph("Preferred Qualifications:", { bold: true, underline: true, before: 280, spacing: 120 }));
+      role.preferred.forEach((item) => body.push(wordParagraph(item, { bullet: true, spacing: 120 })));
+      body.push(wordParagraph("", { spacing: 80 }));
       body.push(wordPhysicalTable(role));
-      body.push(wordParagraph("Benefits:", { bold: true, underline: true, spacing: 80 }));
-      role.benefits.forEach((item) => body.push(wordParagraph(item, { bullet: true, spacing: 60 })));
-      body.push(wordParagraph("Employee Signature: ______________________________Date: _________________", { bold: true, spacing: 80 }));
+      body.push(wordParagraph("Benefits:", { bold: true, underline: true, before: 280, spacing: 120 }));
+      role.benefits.forEach((item) => body.push(wordParagraph(item, { bullet: true, spacing: 100 })));
+      body.push(wordParagraph("Employee Signature: ______________________________Date: _________________", { bold: true, before: 280, spacing: 80 }));
 
       const documentXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
         '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" ' +
@@ -1323,12 +1325,16 @@
         { name: "word/styles.xml", data: encoder.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
           '<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
           '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/>' +
-          '<w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="22"/></w:rPr></w:style></w:styles>') },
+          '<w:pPr><w:spacing w:after="160" w:line="276" w:lineRule="auto"/></w:pPr>' +
+          '<w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri"/><w:sz w:val="22"/></w:rPr></w:style>' +
+          '<w:style w:type="paragraph" w:styleId="ListParagraph"><w:name w:val="List Paragraph"/><w:basedOn w:val="Normal"/>' +
+          '<w:pPr><w:ind w:left="720" w:hanging="360"/></w:pPr></w:style></w:styles>') },
         { name: "word/numbering.xml", data: encoder.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
           '<w:numbering xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">' +
           '<w:abstractNum w:abstractNumId="0"><w:multiLevelType w:val="hybridMultilevel"/>' +
           '<w:lvl w:ilvl="0"><w:start w:val="1"/><w:numFmt w:val="bullet"/><w:lvlText w:val=""/>' +
-          '<w:lvlJc w:val="left"/><w:pPr><w:ind w:left="720" w:hanging="360"/></w:pPr></w:lvl></w:abstractNum>' +
+          '<w:lvlJc w:val="left"/><w:pPr><w:ind w:left="720" w:hanging="360"/></w:pPr>' +
+          '<w:rPr><w:rFonts w:ascii="Symbol" w:hAnsi="Symbol" w:cs="Symbol" w:hint="default"/></w:rPr></w:lvl></w:abstractNum>' +
           '<w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num></w:numbering>') },
         { name: "word/media/logo.png", data: logoBytes() },
         { name: "docProps/core.xml", data: encoder.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
