@@ -574,6 +574,7 @@
         <div class="edit-actions">
           <button class="btn" type="button" id="edit-toggle" aria-pressed="false">Edit</button>
           <button class="btn btn-primary" type="button" id="save-edits" hidden>Save</button>
+          <button class="btn" type="button" id="export-all">Export All Job Descriptions</button>
           <button class="btn" type="button" id="import-jd">Import job description</button>
           <input id="import-file" type="file" accept=".docx,.html,.htm,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/html" hidden />
         </div>
@@ -1651,24 +1652,41 @@
       throw new Error("Import a .docx or .html job description file.");
     }
 
+    function downloadDocx(role, revokeAfter) {
+      const bytes = buildDocx(role);
+      const blob = new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+      const link = document.createElement("a");
+      const url = URL.createObjectURL(blob);
+      link.href = url;
+      link.download = role.title + " Job Description.docx";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), revokeAfter || 1000);
+    }
+
     function exportRole(roleId) {
       captureEdits();
       const role = byId[roleId];
       if (!role) return;
       try {
-        const bytes = buildDocx(role);
-        const blob = new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
-        const link = document.createElement("a");
-        const url = URL.createObjectURL(blob);
-        link.href = url;
-        link.download = role.title + " Job Description.docx";
-        document.body.appendChild(link);
-        link.click();
-        link.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        downloadDocx(role);
       } catch (err) {
         setImportStatus("The Word document could not be created.");
       }
+    }
+
+    function exportAllRoles() {
+      captureEdits();
+      let failed = false;
+      POSITIONS.forEach((role) => {
+        try {
+          downloadDocx(role, 4000);
+        } catch (err) {
+          failed = true;
+        }
+      });
+      if (failed) setImportStatus("The Word document could not be created.");
     }
 
     function render() {
@@ -1731,6 +1749,9 @@
       searchInput.value = "";
       render();
       searchInput.focus();
+    });
+    document.getElementById("export-all").addEventListener("click", () => {
+      exportAllRoles();
     });
     document.getElementById("import-jd").addEventListener("click", () => {
       document.getElementById("import-file").click();
