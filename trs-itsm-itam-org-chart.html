@@ -571,7 +571,6 @@
           <button class="btn" type="button" id="clear-search">Clear</button>
         </div>
         <div id="results" hidden></div>
-        <button class="btn" type="button" id="print-view">Print current view</button>
         <div class="edit-actions">
           <button class="btn" type="button" id="edit-toggle" aria-pressed="false">Edit</button>
           <button class="btn btn-primary" type="button" id="save-edits" hidden>Save</button>
@@ -770,6 +769,17 @@
       ["constantly", "Constantly (5 to 7 hours)"]
     ];
 
+    const preview = {
+      section0: "The IT Service Management section, under the Deputy Director of Enterprise Services, is the agency's structured front door for enterprise technology services and the steward of the assets and configuration records that support them. Led by the IT Service Management Manager, the section aligns day-to-day support and asset governance with ITIL 4 practices, measurable service levels, and responsible, policy-governed use of AI-assisted tools. It serves approximately 300 agency staff and handles about 12,000 tickets each year, and it is accountable for reliable service delivery, accurate asset and configuration information, and a consistent employee technology experience.",
+      section1: "The section divides its work across two specialized trees with clear ownership.",
+      itsm: "The IT Service Management tree, led by the Service Desk Supervisor with Help Desk Technicians, Technical Support Analysts, and Principal Technical Support Analysts, delivers first- through third-level support through Incident Management and Service Request Management, owns Problem Management and the Known Error Database, maintains Knowledge Management through Knowledge-Centered Service (KCS), and leads Major Incident coordination.",
+      itam: "The IT Asset and Configuration Management tree, led by the Configuration Management Supervisor with IT Support Specialists, Systems Support Analysts, and Network Support Analysts, governs the full hardware and software asset lifecycle, physical endpoint imaging and deployment, enterprise CMDB accuracy, configuration baselines and drift detection, license compliance and audit readiness, and the execution of pre-approved standard infrastructure changes.",
+      coordination: "To keep Incident Management and Service Request Management seamless across the ITSM and ITAM split, the two supervisors coordinate standing cross-tree handoffs, escalations, and workload balancing, and staff in both trees provide supplemental support and join incident swarming as operational needs require, with every handoff carrying complete documentation.",
+      itom: "The section also maintains a clean operating boundary with the separate ITOM team (Technology Operations): that team owns enterprise Monitoring and Event Management, backup and disaster recovery operations, infrastructure and network architecture, and normal, emergency, and non-standard infrastructure changes, while the section supplies accurate CMDB and configuration data and escalates infrastructure-level issues to it with complete diagnostic context.",
+      leadership: "The IT Service Management Manager reports to the Deputy Director of Enterprise Services. The source packet does not include a job description for the Deputy Director.",
+      physicalIntro: "Hours per day, as marked on the review job description."
+    };
+
     const byId = Object.fromEntries(POSITIONS.map((p) => [p.id, p]));
     const state = { view: "section", id: null, tab: "overview", query: "", editMode: false };
     const EDIT_STORE = "trs-itsm-jd-edits";
@@ -789,7 +799,15 @@
             const rows = edit.physical.filter((row) => row && typeof row.activity === "string" && LEVEL_LABEL[row.level]);
             if (rows.length) role.physical = rows.map((row) => ({ activity: row.activity, level: row.level }));
           }
+          ["title", "reportsTo", "flsa", "directReports", "location", "department", "revolvingDoor", "salaryGrade", "jobCode", "placement", "groupLabel"].forEach((key) => {
+            if (typeof edit[key] === "string") role[key] = edit[key];
+          });
         });
+        if (saved.__preview && typeof saved.__preview === "object") {
+          Object.keys(preview).forEach((key) => {
+            if (typeof saved.__preview[key] === "string") preview[key] = saved.__preview[key];
+          });
+        }
       } catch (err) {
         /* Keep the source job descriptions if saved edits cannot be read. */
       }
@@ -805,9 +823,21 @@
           minimum: role.minimum,
           preferred: role.preferred,
           benefits: role.benefits,
-          physical: role.physical
+          physical: role.physical,
+          title: role.title,
+          reportsTo: role.reportsTo,
+          flsa: role.flsa,
+          directReports: role.directReports,
+          location: role.location,
+          department: role.department,
+          revolvingDoor: role.revolvingDoor,
+          salaryGrade: role.salaryGrade,
+          jobCode: role.jobCode,
+          placement: role.placement,
+          groupLabel: role.groupLabel
         };
       });
+      saved.__preview = preview;
       try {
         localStorage.setItem(EDIT_STORE, JSON.stringify(saved));
         return true;
@@ -911,15 +941,39 @@
     }
 
     function captureEdits() {
-      if (!state.editMode || state.view !== "role" || !state.id) return false;
+      if (!state.editMode) return false;
+      detailBody.querySelectorAll("[data-preview]").forEach((node) => {
+        const key = node.getAttribute("data-preview");
+        if (key && Object.prototype.hasOwnProperty.call(preview, key)) preview[key] = node.innerText.replace(/\s+/g, " ").trim();
+      });
+      if (state.view !== "role" || !state.id) return true;
       const role = byId[state.id];
       const summaryNodes = detailBody.querySelectorAll('[data-edit-list="summary"] [contenteditable="true"]');
-      if (!summaryNodes.length && !detailBody.querySelector("[contenteditable='true']")) return false;
       if (summaryNodes.length) {
         role.summary = Array.from(summaryNodes).map((node) => node.innerText.replace(/\s+/g, " ").trim()).filter(Boolean);
       }
       ["duties", "ksa", "minimum", "preferred", "benefits"].forEach((key) => {
         if (detailBody.querySelector('[data-edit-list="' + key + '"]')) role[key] = readEditableList(key);
+      });
+      const previousPlacement = role.placement || (role.title + " reports to " + role.reportsTo + ". Direct reporting staff: " + role.directReports + ". " + role.flsa + ". " + role.location + ".");
+      detailBody.querySelectorAll("[data-role-field]").forEach((node) => {
+        const key = node.getAttribute("data-role-field");
+        if (!key) return;
+        const text = node.innerText.replace(/\s+/g, " ").trim();
+        if (key === "placement") {
+          role.placement = text === previousPlacement ? (role.placement || "") : text;
+          return;
+        }
+        if (key === "groupLabel") {
+          const current = role.groupLabel || GROUPS[role.id];
+          role.groupLabel = text === current ? (role.groupLabel || "") : text;
+          return;
+        }
+        role[key] = (key === "salaryGrade" || key === "jobCode") && text === "Not listed" ? "" : text;
+      });
+      detailBody.querySelectorAll("[data-physical-activity]").forEach((node) => {
+        const index = Number(node.getAttribute("data-physical-activity"));
+        if (role.physical[index]) role.physical[index].activity = node.innerText.replace(/\s+/g, " ").trim();
       });
       return true;
     }
@@ -953,8 +1007,12 @@
       }
     }
 
-    function purposeBlock(kind, title, text) {
-      return '<section class="purpose ' + kind + '"><h3>' + escapeHtml(title) + '</h3><p>' + highlight(text) + '</p></section>';
+    function previewText(text, field) {
+      return "<span" + editableAttr(state.editMode) + ' data-preview="' + field + '">' + (state.editMode ? escapeHtml(text) : highlight(text)) + "</span>";
+    }
+
+    function purposeBlock(kind, title, text, field) {
+      return '<section class="purpose ' + kind + '"><h3>' + escapeHtml(title) + "</h3><p>" + previewText(text, field) + "</p></section>";
     }
 
     function chip(label, view, id) {
@@ -987,11 +1045,11 @@
       const teamKey = TEAM_OF[role.id];
       let purposes = "";
       if (teamKey === "section") {
-        purposes = purposeBlock("", "Section purpose", TEAMS.section.purpose[0]) +
-          purposeBlock("itsm", TEAMS.itsm.name, TEAMS.itsm.purpose) +
-          purposeBlock("itam", TEAMS.itam.name, TEAMS.itam.purpose);
+        purposes = purposeBlock("", "Section purpose", preview.section0, "section0") +
+          purposeBlock("itsm", TEAMS.itsm.name, preview.itsm, "itsm") +
+          purposeBlock("itam", TEAMS.itam.name, preview.itam, "itam");
       } else {
-        purposes = purposeBlock(teamKey, TEAMS[teamKey].name + " purpose", TEAMS[teamKey].purpose);
+        purposes = purposeBlock(teamKey, TEAMS[teamKey].name + " purpose", preview[teamKey], teamKey);
       }
 
       const tabs = [
@@ -1006,7 +1064,8 @@
       if (state.tab === "overview") {
         body = '<div data-edit-list="summary">' + role.summary.map((p) => "<p" + editableAttr(state.editMode) + ">" + (state.editMode ? escapeHtml(p) : highlight(p)) + "</p>").join("") + "</div>";
         body += "<h3>Where this role sits</h3>";
-        body += "<p>" + highlight(role.title + " reports to " + role.reportsTo + ". Direct reporting staff: " + role.directReports + ". " + role.flsa + ". " + role.location + ".") + "</p>";
+        const placement = role.placement || (role.title + " reports to " + role.reportsTo + ". Direct reporting staff: " + role.directReports + ". " + role.flsa + ". " + role.location + ".");
+        body += "<p" + editableAttr(state.editMode) + ' data-role-field="placement">' + (state.editMode ? escapeHtml(placement) : highlight(placement)) + "</p>";
         body += relatedFor(role);
       } else if (state.tab === "duties") {
         const q = state.query.trim().toLowerCase();
@@ -1017,10 +1076,10 @@
         body += "<h3>Minimum requirements</h3>" + list(role.minimum, "minimum");
         body += "<h3>Preferred qualifications</h3>" + list(role.preferred, "preferred");
       } else if (state.tab === "physical") {
-        body = "<p>Hours per day, as marked on the review job description.</p><table class=\"phys\"><thead><tr><th>Activity</th><th>Frequency</th></tr></thead><tbody>";
+        body = "<p" + editableAttr(state.editMode) + ' data-preview="physicalIntro">' + escapeHtml(preview.physicalIntro) + "</p><table class=\"phys\"><thead><tr><th>Activity</th><th>Frequency</th></tr></thead><tbody>";
         body += role.physical.map((row, index) => {
           const options = FREQUENCY_OPTIONS.map(([value, label]) => '<option value="' + value + '"' + (row.level === value ? " selected" : "") + ">" + escapeHtml(label) + "</option>").join("");
-          return "<tr><td>" + escapeHtml(row.activity) + '</td><td><select class="freq-toggle" data-physical-index="' + index + '" aria-label="' + escapeHtml(row.activity + " frequency") + '"' + (state.editMode ? "" : " disabled") + ">" + options + "</select></td></tr>";
+          return "<tr><td" + editableAttr(state.editMode) + ' data-physical-activity="' + index + '">' + escapeHtml(row.activity) + '</td><td><select class="freq-toggle" data-physical-index="' + index + '" aria-label="' + escapeHtml(row.activity + " frequency") + '"' + (state.editMode ? "" : " disabled") + ">" + options + "</select></td></tr>";
         }).join("");
         body += "</tbody></table>";
       } else {
@@ -1028,20 +1087,20 @@
       }
 
       detailBody.innerHTML =
-        '<div class="crumb"><button type="button" data-jump-view="section">Section</button><span>/</span><span>' + escapeHtml(GROUPS[role.id]) + "</span></div>" +
+        '<div class="crumb"><button type="button" data-jump-view="section">Section</button><span>/</span><span' + editableAttr(state.editMode) + ' data-role-field="groupLabel">' + escapeHtml(role.groupLabel || GROUPS[role.id]) + "</span></div>" +
         '<p class="panel-kicker">Job description</p>' +
-        "<h2>" + highlight(role.title) + "</h2>" +
+        "<h2" + editableAttr(state.editMode) + ' data-role-field="title">' + (state.editMode ? escapeHtml(role.title) : highlight(role.title)) + "</h2>" +
         '<div class="export-row"><button class="btn" type="button" data-export-role="' + role.id + '">Export job description</button></div>' +
         purposes +
         '<div class="facts">' +
-          fact("Reports to", role.reportsTo) +
-          fact("FLSA status", role.flsa) +
-          fact("Direct reports", role.directReports) +
-          fact("Work location", role.location) +
-          fact("Department", role.department) +
-          fact("Revolving door", role.revolvingDoor) +
-          fact("Salary grade", role.salaryGrade || "Not listed") +
-          fact("Job code", role.jobCode || "Not listed") +
+          fact("Reports to", role.reportsTo, "reportsTo") +
+          fact("FLSA status", role.flsa, "flsa") +
+          fact("Direct reports", role.directReports, "directReports") +
+          fact("Work location", role.location, "location") +
+          fact("Department", role.department, "department") +
+          fact("Revolving door", role.revolvingDoor, "revolvingDoor") +
+          fact("Salary grade", role.salaryGrade || "Not listed", "salaryGrade") +
+          fact("Job code", role.jobCode || "Not listed", "jobCode") +
         "</div>" +
         '<div class="tabs" role="tablist">' +
           tabs.map(([id, label]) => '<button class="tab" type="button" role="tab" aria-selected="' + (state.tab === id) + '" data-tab="' + id + '">' + label + "</button>").join("") +
@@ -1049,43 +1108,44 @@
         body;
     }
 
-    function fact(label, value) {
-      return '<div class="fact"><span>' + escapeHtml(label) + "</span><strong>" + escapeHtml(value) + "</strong></div>";
+    function fact(label, value, field) {
+      return '<div class="fact"><span>' + escapeHtml(label) + "</span><strong" + editableAttr(state.editMode) + (field ? ' data-role-field="' + field + '"' : "") + ">" + escapeHtml(value) + "</strong></div>";
     }
 
     function renderSectionLike() {
       let html = '<p class="panel-kicker">Overview</p>';
       if (state.view === "leadership") {
         html += "<h2>Deputy Director of Enterprise Services</h2>";
-        html += "<p>The IT Service Management Manager reports to the Deputy Director of Enterprise Services. The source packet does not include a job description for the Deputy Director.</p>";
-        html += purposeBlock("", "Section purpose", TEAMS.section.purpose[0]);
+        html += "<p>" + previewText(preview.leadership, "leadership") + "</p>";
+        html += purposeBlock("", "Section purpose", preview.section0, "section0");
         html += '<div class="related">' + chip("Open manager job description", "role", "itsm-manager") + "</div>";
       } else if (state.view === "coordination") {
         html += "<h2>Shared incident and service-request coordination</h2>";
-        html += purposeBlock("itsm", TEAMS.itsm.name, TEAMS.itsm.purpose);
-        html += purposeBlock("itam", TEAMS.itam.name, TEAMS.itam.purpose);
-        html += purposeBlock("", "How the trees work together", COORDINATION);
+        html += purposeBlock("itsm", TEAMS.itsm.name, preview.itsm, "itsm");
+        html += purposeBlock("itam", TEAMS.itam.name, preview.itam, "itam");
+        html += purposeBlock("", "How the trees work together", preview.coordination, "coordination");
         html += '<div class="related">' + chip("Service Desk Supervisor", "role", "service-desk-supervisor") + chip("Configuration Management Supervisor", "role", "configuration-management-supervisor") + "</div>";
       } else if (state.view === "itom") {
         html += "<h2>Boundary with ITOM (Technology Operations)</h2>";
-        html += purposeBlock("", "Operating boundary", ITOM);
-        html += purposeBlock("", "Section purpose", TEAMS.section.purpose[0]);
+        html += purposeBlock("", "Operating boundary", preview.itom, "itom");
+        html += purposeBlock("", "Section purpose", preview.section0, "section0");
         html += '<div class="related">' + chip("Systems Support Analyst", "role", "systems-support-analyst") + chip("Network Support Analyst", "role", "network-support-analyst") + chip("Principal Technical Support Analyst", "role", "principal-technical-support-analyst") + "</div>";
       } else if (state.view === "team") {
         const team = TEAMS[state.id];
         html += "<h2>" + escapeHtml(team.name) + "</h2>";
-        html += purposeBlock(team.id, "Team purpose", team.purpose);
-        html += purposeBlock("", "Section purpose", TEAMS.section.purpose[0]);
+        html += purposeBlock(team.id, "Team purpose", preview[team.id], team.id);
+        html += purposeBlock("", "Section purpose", preview.section0, "section0");
         html += "<h3>Roles on this team</h3>";
         html += '<div class="related">' + chip(team.lead, "role", team.leadId) + team.roles.map((id) => chip(byId[id].title, "role", id)).join("") + "</div>";
-        html += "<h3>How this team connects</h3><p>" + highlight(COORDINATION) + "</p>";
+        html += "<h3>How this team connects</h3><p>" + previewText(preview.coordination, "coordination") + "</p>";
       } else {
         html += "<h2>Section purpose and responsibilities</h2>";
-        TEAMS.section.purpose.forEach((p) => { html += "<p>" + highlight(p) + "</p>"; });
-        html += purposeBlock("itsm", TEAMS.itsm.name, TEAMS.itsm.purpose);
-        html += purposeBlock("itam", TEAMS.itam.name, TEAMS.itam.purpose);
-        html += purposeBlock("", "Cross-tree coordination", COORDINATION);
-        html += purposeBlock("", "ITOM boundary", ITOM);
+        html += "<p>" + previewText(preview.section0, "section0") + "</p>";
+        html += "<p>" + previewText(preview.section1, "section1") + "</p>";
+        html += purposeBlock("itsm", TEAMS.itsm.name, preview.itsm, "itsm");
+        html += purposeBlock("itam", TEAMS.itam.name, preview.itam, "itam");
+        html += purposeBlock("", "Cross-tree coordination", preview.coordination, "coordination");
+        html += purposeBlock("", "ITOM boundary", preview.itom, "itom");
         html += '<div class="related">' + chip("IT Service Management Manager", "role", "itsm-manager") + chip("ITSM tree", "team", "itsm") + chip("ITAM tree", "team", "itam") + "</div>";
       }
       detailBody.innerHTML = html;
@@ -1109,6 +1169,8 @@
       document.querySelectorAll("[data-role]").forEach((el) => {
         const role = byId[el.getAttribute("data-role")];
         if (!role) return;
+        const titleNode = el.querySelector(".title");
+        if (titleNode) titleNode.textContent = role.title;
         const selected = state.view === "role" && state.id === role.id;
         el.classList.toggle("selected", selected);
         el.classList.toggle("dim", Boolean(state.query.trim()) && !matchesQuery(role));
@@ -1670,7 +1732,6 @@
       render();
       searchInput.focus();
     });
-    document.getElementById("print-view").addEventListener("click", () => window.print());
     document.getElementById("import-jd").addEventListener("click", () => {
       document.getElementById("import-file").click();
     });
