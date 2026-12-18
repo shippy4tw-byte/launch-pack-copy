@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>IT Service Management &amp; Asset Management — Org Chart and Job Descriptions</title>
+  <style>
+    :root {
+      --navy: #0d3b66;
+      --navy-deep: #082844;
+      --ink: #1b2834;
+      --muted: #5b6b7a;
+      --line: #d5dee6;
+      --paper: #f4f7f9;
+      --white: #ffffff;
+      --teal: #0f6e6b;
+      --teal-soft: #e7f4f3;
+      --teal-line: #b7d9d6;
+      --slate: #3d4c5c;
+      --slate-soft: #eef1f4;
+      --slate-line: #c9d1d8;
+      --amber: #8a5a12;
+      --amber-soft: #f8f1e4;
+      --focus: #0d3b66;
+      --match: #fff3bf;
+    }
+
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--paper);
+      font: 15px/1.5 "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    }
+    button, input { font: inherit; }
+    a { color: var(--navy); }
+    :focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    .skip {
+      position: absolute;
+      left: 12px;
+      top: -40px;
+      background: var(--navy);
+      color: white;
+      padding: 8px 12px;
+      z-index: 20;
+    }
+    .skip:focus { top: 12px; }
+
+    .app-header {
+      background: var(--white);
+      border-bottom: 1px solid var(--line);
+    }
+    .header-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 18px 22px 16px;
+      display: flex;
+      justify-content: space-between;
+      gap: 18px;
+      align-items: flex-end;
+    }
+    .agency {
+      margin: 0;
+      color: var(--navy);
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .dept {
+      margin: 2px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    h1 {
+      margin: 8px 0 0;
+      color: var(--navy);
+      font-size: 26px;
+      line-height: 1.2;
+      font-weight: 700;
+      max-width: 28ch;
+    }
+    .header-tools {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 8px;
+      min-width: min(100%, 340px);
+    }
+    .search-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--muted);
+    }
+    .search-row { display: flex; gap: 8px; }
+    #search {
+      flex: 1;
+      border: 1px solid var(--line);
+      background: var(--paper);
+      border-radius: 6px;
+      padding: 8px 10px;
+      color: var(--ink);
+    }
+    .btn {
+      border: 1px solid var(--line);
+      background: var(--white);
+      color: var(--navy);
+      border-radius: 6px;
+      padding: 8px 10px;
+      cursor: pointer;
+    }
+    .btn:hover { border-color: #b7c4d0; background: #f8fafb; }
+    .btn-primary {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: white;
+    }
+    .btn-primary:hover { background: var(--navy-deep); border-color: var(--navy-deep); }
+
+    .layout {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 18px 22px 40px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(340px, 0.85fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .panel {
+      background: var(--white);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+    .chart-panel { padding: 16px; }
+    .panel-kicker {
+      margin: 0 0 4px;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+    .chart-panel h2, .detail-panel h2 {
+      margin: 0 0 8px;
+      font-size: 18px;
+      color: var(--navy);
+    }
+    .hint {
+      margin: 0 0 14px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .leader-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0;
+    }
+    .context-node, .node {
+      width: min(100%, 420px);
+      text-align: left;
+      border-radius: 8px;
+      cursor: pointer;
+      background: var(--white);
+    }
+    .context-node {
+      border: 1px dashed #b7c4d0;
+      padding: 8px 12px;
+      color: var(--slate);
+    }
+    .stem {
+      width: 2px;
+      height: 16px;
+      background: #9aabba;
+    }
+    .node {
+      border: 1px solid var(--line);
+      padding: 10px 12px;
+      display: block;
+    }
+    .node:hover { border-color: #9aabba; }
+    .node.selected, .team-head.selected, .band.selected, .summary-row.selected {
+      border-color: var(--navy);
+      box-shadow: inset 3px 0 0 var(--navy);
+    }
+    .node.manager { background: #f7fafc; }
+    .node .title, .team-head .title {
+      display: block;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .node .meta, .team-head .meta, .context-node .meta {
+      display: block;
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .node .charter, .team-head .charter {
+      display: block;
+      margin-top: 4px;
+      font-size: 13px;
+      color: #314252;
+    }
+    .match-dot {
+      display: inline-block;
+      margin-left: 6px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: var(--match);
+      color: #6a5200;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .trees {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 4px;
+      position: relative;
+    }
+    .trees::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 25%;
+      right: 25%;
+      height: 2px;
+      background: #9aabba;
+    }
+    .tree {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 28px 10px 10px;
+      position: relative;
+      background: #fbfcfd;
+    }
+    .tree.itsm { border-top: 3px solid var(--teal); }
+    .tree.itam { border-top: 3px solid var(--slate); }
+    .tree.dim { opacity: 0.55; }
+    .tree-stem {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 2px;
+      height: 16px;
+      background: #9aabba;
+      transform: translateX(-50%);
+    }
+    .team-head {
+      width: 100%;
+      text-align: left;
+      border: 1px solid var(--line);
+      background: var(--white);
+      border-radius: 8px;
+      padding: 10px 12px;
+      cursor: pointer;
+    }
+    .team-head.itsm { background: var(--teal-soft); border-color: var(--teal-line); }
+    .team-head.itam { background: var(--slate-soft); border-color: var(--slate-line); }
+    .tree-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 2px;
+    }
+    .itsm .tree-label { color: var(--teal); }
+    .itam .tree-label { color: var(--slate); }
+    .team-purpose { margin-top: 8px; }
+    .roles {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .roles .node { width: 100%; }
+    .node.dim { opacity: 0.45; }
+
+    .bands { display: grid; gap: 8px; margin-top: 12px; }
+    .band {
+      width: 100%;
+      text-align: left;
+      border: 1px solid var(--line);
+      background: var(--white);
+      border-radius: 8px;
+      padding: 10px 12px;
+      cursor: pointer;
+    }
+    .band strong { display: block; color: var(--navy); }
+    .band span { display: block; margin-top: 3px; color: #314252; font-size: 13px; }
+    .band.coordination { background: #f7f5fb; }
+    .band.itom { border-left: 4px solid var(--navy); }
+
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .swatch {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      margin-right: 6px;
+      vertical-align: -1px;
+    }
+    .swatch.itsm { background: var(--teal); }
+    .swatch.itam { background: var(--slate); }
+    .swatch.coord { background: #7b6b9a; }
+
+    .summary-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 16px;
+      font-size: 13px;
+    }
+    .summary-table th, .summary-table td {
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      padding: 7px 6px;
+      vertical-align: top;
+    }
+    .summary-table th {
+      color: var(--muted);
+      font-size: 11px;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
+    .summary-row {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      text-align: left;
+      color: var(--navy);
+      font-weight: 700;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .detail-panel {
+      position: sticky;
+      top: 12px;
+      max-height: calc(100vh - 24px);
+      overflow: auto;
+      padding: 16px;
+    }
+    .crumb {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .crumb button {
+      border: 0;
+      background: none;
+      color: var(--navy);
+      padding: 0;
+      cursor: pointer;
+      font-weight: 700;
+    }
+    .purpose {
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin: 10px 0 12px;
+      background: #f8fafb;
+    }
+    .purpose.itsm { background: var(--teal-soft); border-color: var(--teal-line); }
+    .purpose.itam { background: var(--slate-soft); border-color: var(--slate-line); }
+    .purpose h3 {
+      margin: 0 0 4px;
+      font-size: 13px;
+      color: var(--navy);
+    }
+    .purpose p { margin: 0; font-size: 13px; }
+    .purpose + .purpose { margin-top: 8px; }
+    .facts {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin: 10px 0 12px;
+    }
+    .fact {
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 7px 8px;
+      background: var(--white);
+    }
+    .fact span {
+      display: block;
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .fact strong { font-size: 13px; font-weight: 650; }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 8px 0 12px;
+    }
+    .tab {
+      border: 1px solid var(--line);
+      background: var(--white);
+      border-radius: 999px;
+      padding: 5px 10px;
+      cursor: pointer;
+      color: var(--slate);
+      font-size: 13px;
+    }
+    .tab[aria-selected="true"] {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: white;
+    }
+    .detail-panel h3 {
+      margin: 14px 0 6px;
+      font-size: 14px;
+      color: var(--navy);
+    }
+    .detail-panel p { margin: 0 0 8px; }
+    .detail-panel ul { margin: 0 0 8px; padding-left: 18px; }
+    .detail-panel li { margin: 0 0 7px; }
+    mark {
+      background: var(--match);
+      color: inherit;
+      padding: 0 1px;
+    }
+    .related {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .chip {
+      border: 1px solid var(--line);
+      background: var(--white);
+      border-radius: 999px;
+      padding: 4px 9px;
+      cursor: pointer;
+      color: var(--navy);
+      font-size: 12px;
+    }
+    .phys {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    .phys th, .phys td {
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      padding: 6px 4px;
+    }
+    .level {
+      display: inline-block;
+      min-width: 7.5em;
+      font-weight: 700;
+      font-size: 12px;
+    }
+    .level.never { color: #6b7782; }
+    .level.occasionally { color: #3d4c5c; }
+    .level.frequently { color: var(--teal); }
+    .level.constantly { color: var(--navy); }
+    .results {
+      margin-top: 8px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      max-height: 220px;
+      overflow: auto;
+      background: var(--white);
+    }
+    .result {
+      width: 100%;
+      text-align: left;
+      border: 0;
+      border-bottom: 1px solid var(--line);
+      background: white;
+      padding: 8px 10px;
+      cursor: pointer;
+    }
+    .result:last-child { border-bottom: 0; }
+    .result strong { display: block; color: var(--navy); }
+    .result span { color: var(--muted); font-size: 12px; }
+    .note {
+      margin: 10px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .empty-search { padding: 8px 10px; color: var(--muted); font-size: 13px; }
+
+    @media (max-width: 980px) {
+      .layout { grid-template-columns: 1fr; }
+      .detail-panel {
+        position: static;
+        max-height: none;
+      }
+      .header-inner { flex-direction: column; align-items: stretch; }
+      h1 { max-width: none; font-size: 22px; }
+      .trees { grid-template-columns: 1fr; }
+      .trees::before, .tree-stem { display: none; }
+      .tree { padding-top: 10px; }
+    }
+    @media (max-width: 560px) {
+      .facts { grid-template-columns: 1fr; }
+      .layout, .header-inner { padding-left: 14px; padding-right: 14px; }
+    }
+    @media print {
+      body { background: white; }
+      .app-header, .chart-panel, .skip, .tabs, .search-row, .header-tools { display: none !important; }
+      .layout { display: block; padding: 0; }
+      .detail-panel { position: static; max-height: none; border: 0; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#detail">Skip to position details</a>
+  <header class="app-header">
+    <div class="header-inner">
+      <div>
+        <p class="agency">Teachers’ Retirement System of the State of Illinois</p>
+        <p class="dept">Information Technology Department</p>
+        <h1>IT Service Management &amp; Asset Management</h1>
+      </div>
+      <div class="header-tools">
+        <label class="search-label" for="search">Search roles, duties, and qualifications</label>
+        <div class="search-row">
+          <input id="search" type="search" placeholder="Try CMDB, KCS, or major incident" autocomplete="off" />
+          <button class="btn" type="button" id="clear-search">Clear</button>
+        </div>
+        <div id="results" hidden></div>
+        <button class="btn" type="button" id="print-view">Print current view</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <section class="panel chart-panel" aria-labelledby="chart-heading">
+      <p class="panel-kicker">Organizational chart</p>
+      <h2 id="chart-heading">Section structure</h2>
+      <p class="hint">Select a position to open its job description. Team purpose stays visible beside the role. The chart shows role types; service desk staffing is 8–12 and the asset team is 3–5.</p>
+
+      <div class="leader-stack">
+        <button class="context-node" type="button" data-view="leadership">
+          <strong>Deputy Director of Enterprise Services</strong>
+          <span class="meta">Reports to this role. No job description was included in the source packet.</span>
+        </button>
+        <div class="stem" aria-hidden="true"></div>
+        <button class="node manager" type="button" data-role="itsm-manager" id="node-itsm-manager">
+          <span class="title">IT Service Management Manager</span>
+          <span class="meta">Exempt · Direct reports: 2 · Section leadership</span>
+          <span class="charter">Directs both the ITSM and ITAM trees.</span>
+        </button>
+        <div class="stem" aria-hidden="true"></div>
+      </div>
+
+      <div class="trees">
+        <section class="tree itsm" data-tree="itsm" aria-labelledby="itsm-heading">
+          <div class="tree-stem" aria-hidden="true"></div>
+          <button class="team-head itsm" type="button" data-role="service-desk-supervisor" id="node-service-desk-supervisor">
+            <span class="tree-label" id="itsm-heading">IT Service Management tree</span>
+            <span class="title">Service Desk Supervisor</span>
+            <span class="meta">Exempt · Direct reports: 8–12</span>
+            <span class="charter">Daily service desk operations, L1–L3 queues, SLA/OLA execution</span>
+          </button>
+          <button class="chip team-purpose" type="button" data-team="itsm">View ITSM tree purpose</button>
+          <div class="roles">
+            <button class="node" type="button" data-role="help-desk-technician" id="node-help-desk-technician">
+              <span class="title">Help Desk Technician</span>
+              <span class="meta">Non-Exempt · L1</span>
+              <span class="charter">L1 triage, standard requests, first-contact resolution, KCS capture</span>
+            </button>
+            <button class="node" type="button" data-role="technical-support-analyst" id="node-technical-support-analyst">
+              <span class="title">Technical Support Analyst</span>
+              <span class="meta">Non-Exempt · L2</span>
+              <span class="charter">L2 elevated and desk-side support, KCS curation</span>
+            </button>
+            <button class="node" type="button" data-role="principal-technical-support-analyst" id="node-principal-technical-support-analyst">
+              <span class="title">Principal Technical Support Analyst</span>
+              <span class="meta">Non-Exempt · L3</span>
+              <span class="charter">L3 escalation, Problem Management/KEDB owner, major incident technical lead</span>
+            </button>
+          </div>
+        </section>
+
+        <section class="tree itam" data-tree="itam" aria-labelledby="itam-heading">
+          <div class="tree-stem" aria-hidden="true"></div>
+          <button class="team-head itam" type="button" data-role="configuration-management-supervisor" id="node-configuration-management-supervisor">
+            <span class="tree-label" id="itam-heading">IT Asset &amp; Configuration Management tree</span>
+            <span class="title">Configuration Management Supervisor</span>
+            <span class="meta">Exempt · Direct reports: 3–5</span>
+            <span class="charter">ITAM, CMDB, endpoint deployment, systems/network configuration operations</span>
+          </button>
+          <button class="chip team-purpose" type="button" data-team="itam">View ITAM tree purpose</button>
+          <div class="roles">
+            <button class="node" type="button" data-role="it-support-specialist" id="node-it-support-specialist">
+              <span class="title">IT Support Specialist</span>
+              <span class="meta">Non-Exempt</span>
+              <span class="charter">Hardware lifecycle, imaging, provisioning, physical inventory</span>
+            </button>
+            <button class="node" type="button" data-role="systems-support-analyst" id="node-systems-support-analyst">
+              <span class="title">Systems Support Analyst</span>
+              <span class="meta">Non-Exempt</span>
+              <span class="charter">Systems/cloud CMDB, baselines, licensing, pre-approved standard changes</span>
+            </button>
+            <button class="node" type="button" data-role="network-support-analyst" id="node-network-support-analyst">
+              <span class="title">Network Support Analyst</span>
+              <span class="meta">Non-Exempt</span>
+              <span class="charter">Network/security CMDB, topology and baselines, pre-approved standard changes</span>
+            </button>
+          </div>
+        </section>
+      </div>
+
+      <div class="bands">
+        <button class="band coordination" type="button" data-view="coordination">
+          <strong>Shared incident and service-request coordination</strong>
+          <span>Cross-tree handoffs, escalations, and swarming between the service desk and the asset team.</span>
+        </button>
+        <button class="band itom" type="button" data-view="itom">
+          <strong>Coordinates with the separate ITOM team (Technology Operations)</strong>
+          <span>That team owns monitoring, backup and disaster recovery, architecture, and normal, emergency, and non-standard infrastructure changes.</span>
+        </button>
+      </div>
+
+      <div class="legend">
+        <span><i class="swatch itsm"></i>ITSM tree</span>
+        <span><i class="swatch itam"></i>ITAM tree</span>
+        <span><i class="swatch coord"></i>Cross-tree coordination</span>
+      </div>
+
+      <h2 style="margin-top:18px;">Position summary</h2>
+      <table class="summary-table">
+        <thead>
+          <tr>
+            <th>Position</th>
+            <th>Group</th>
+            <th>Reports to</th>
+            <th>FLSA</th>
+            <th>Direct reports</th>
+          </tr>
+        </thead>
+        <tbody id="summary-body"></tbody>
+      </table>
+      <p class="note">Source: organizational chart and overview, and the nine review job descriptions. Salary grade and job code were blank on every description.</p>
+    </section>
+
+    <aside class="panel detail-panel" id="detail" aria-live="polite">
+      <div id="detail-body"></div>
+    </aside>
+  </main>
+
+  <script>
+    const POSITIONS = [{"id":"itsm-manager","title":"IT Service Management Manager","salaryGrade":"","jobCode":"","directReports":"2","flsa":"Exempt","reportsTo":"Deputy Director of Enterprise Services","department":"Information Technology","revolvingDoor":"No","location":"Springfield, IL","summary":["Under the direction of the Deputy Director of Enterprise Services, the IT Service Management Manager directs the agency’s IT service management (ITSM) and IT asset and service configuration management functions. Through the Service Desk Supervisor (8-12 staff) and the Configuration Management Supervisor (3-5 staff), this position leads the full service management organization and is accountable for the delivery, support, governance, and continual improvement of IT services for agency staff, spanning the internal service desk, Incident, Major Incident, Problem, Service Request and Service Catalog, Knowledge, Service Level, Change Enablement, IT Asset Management, and Service Configuration Management (CMDB) practices.","The incumbent sets service management strategy and policy in alignment with ITIL 4, owns service performance and reporting to leadership, manages the enterprise ITSM/ITAM platform, vendors, and budget, and partners with the ITOM team (Technology Operations), which is responsible for the IT Operations Management practice, Information Security, and business stakeholders to deliver a consistent, high-quality employee technology experience. This role also provides leadership, mentorship, and professional development to the supervisors and staff across both functions. Decisions made in this role directly affect agency-wide IT service reliability, audit and license compliance, and the employee technology experience."],"duties":["Direct IT service management and IT asset and service configuration management through the Service Desk Supervisor and the Configuration Management Supervisor, and hold both functions accountable for performance, including the staff reporting to each supervisor.","Establish, implement, and govern IT service management policies, procedures, standards, and practices in accordance with ITIL 4.","Establish accountability and governance for Service Desk, Incident, Major Incident, Problem, Service Request, Knowledge Management (KCS), Service Level, Change Enablement, IT Asset Management, and Service Configuration Management practices, and ensure integration across practices and with the Monitoring and Event Management practice owned by the ITOM team (Technology Operations).","Establish and oversee major incident and outage management procedures, including escalation criteria, executive and agency-wide communication, and post-incident review with tracked corrective actions.","Own Service Level Management, defining and reviewing service level agreements (SLAs) and operational level agreements (OLAs) with the ITOM team (Technology Operations), Information Security, and business stakeholders.","Govern the enterprise Service Catalog and Service Request Management framework, ensuring standardized request models, approval and fulfillment workflows, and measurable turnaround times.","Govern IT Asset Management and software asset management across the asset lifecycle to ensure license compliance, audit readiness, and sound technology investment decisions, in coordination with the agency asset system of record.","Govern Service Configuration Management and the configuration management database (CMDB), including configuration item accuracy, relationships, and data quality used for change, incident, and problem decisions.","Own the administration, configuration, and continual optimization of the enterprise ITSM/ITAM platform (e.g., Freshservice), including workflow automation, service catalog, CMDB, knowledge base, and analytics.","Represent Service Management in Change Enablement governance, including the Change Advisory Board (CAB), ensuring operational readiness, accurate configuration impact assessment, and service desk awareness.","Coordinate ITSM and ITAM interfaces with the ITOM team (Technology Operations), including Change Enablement reviews, major incident escalation, CMDB discovery and monitoring data feeds, and Problem Management root-cause handoffs, while respecting that team’s accountability for IT operations.","Lead the Continual Improvement portfolio for IT service delivery, translating problem trends, incident analytics, audit findings, and user feedback into measurable improvements in efficiency and the end-user experience.","Establish and maintain service management reporting, dashboards, and performance metrics to communicate service health, trends, and risks to leadership.","Manage vendor relationships and oversee third-party service providers, including contract performance review and renewal recommendations, to ensure services meet established performance expectations and contractual requirements.","Develop and manage the service management budget, resource allocation, and staffing plans, including platform, tooling, and licensing expenditures, and recommend technology investments.","Lead, mentor, and develop supervisors and staff, establishing performance expectations, conducting performance evaluations, and supporting professional growth.","Evaluate emerging technologies and industry practices to identify opportunities to improve IT service delivery and organizational support.","Evaluate, approve, and govern AI-enabled ITSM and ITAM capabilities, including virtual agents, automated triage and routing, predictive incident and asset analytics, and vendor AI tools, in alignment with agency security, privacy, and compliance policies, and measure return on investment and service level outcomes of AI adoption.","During the transition period and as operational needs require, govern service desk continuity across the ITSM and ITAM groups for both Incident Management (triage, swarming, and resolution) and Service Request Management (intake and fulfillment), including peak-queue swarming, cross-group coverage, cross-training, reallocation of work, and the handoff and escalation rules between the two groups. Such work is supplemental and does not alter the position’s primary responsibility for directing IT service management and IT asset and service configuration management.","Perform other duties as assigned."],"ksa":["Extensive knowledge of ITIL 4 principles and management practices, including Incident, Major Incident, Problem, Service Request, Knowledge, Service Level, Change Enablement, IT Asset Management, and Service Configuration Management.","Knowledge of IT asset lifecycle management, software licensing and compliance, and configuration management database (CMDB) governance.","Knowledge of IT infrastructure, systems, applications, networks, endpoint management, and enterprise technology environments.","Knowledge of enterprise ITSM/ITAM platforms (e.g., Freshservice), workflow automation, and performance monitoring and reporting tools.","Knowledge of AI governance principles and AI-enabled ITSM/ITAM capabilities, including security, privacy, compliance, and human oversight requirements for their responsible adoption.","Ability to develop, implement, and improve IT service management strategies, policies, and procedures.","Ability to analyze operational, service level, and asset data, identify trends, and develop recommendations to improve service performance.","Ability to lead through supervisors and to motivate, mentor, and develop employees while fostering a collaborative team environment.","Strong leadership, organizational, decision-making, and problem-solving skills.","Ability to manage competing priorities, complex initiatives, and multiple operational demands.","Ability to build effective working relationships with IT leadership, internal business partners, vendors, and stakeholders.","Strong verbal and written communication skills, including the ability to communicate technical information to nontechnical audiences.","Ability to manage budgets, resources, vendor relationships, and service delivery expectations."],"minimum":["Bachelor's degree in Information Technology, Computer Science, Business Administration, or a related field or four years of relevant experience in lieu of a degree.","Five (5) years of progressively responsible experience in IT service management, IT asset management, IT operations, or technology support.","Three (3) years of experience in a leadership or supervisory capacity.","Experience implementing and managing IT service management practices, including incident, problem, change enablement, and service request management.","Experience overseeing IT service management platforms, operational metrics, and service level agreements."],"preferred":["ITIL 4 Foundation certification or higher (e.g., ITIL 4 Managing Professional).","Experience leading IT service management teams within a complex enterprise environment.","Experience overseeing IT asset management or service configuration management.","Experience with enterprise ITSM/ITAM platforms such as Freshservice."],"physical":[{"activity":"Sitting","level":"frequently"},{"activity":"Walking","level":"occasionally"},{"activity":"Standing","level":"occasionally"},{"activity":"Bending (Neck)","level":"occasionally"},{"activity":"Bending (Waist)","level":"occasionally"},{"activity":"Squatting","level":"never"},{"activity":"Climbing","level":"never"},{"activity":"Kneeling","level":"never"},{"activity":"Crawling","level":"never"},{"activity":"Twisting (Neck)","level":"frequently"},{"activity":"Twisting (Waist)","level":"frequently"},{"activity":"Hand Use","level":"frequently"},{"activity":"Reaching","level":"frequently"},{"activity":"Reaching Overhead","level":"occasionally"},{"activity":"Pushing (Up to 10 pounds)","level":"never"},{"activity":"Pulling (Up to 10 pounds)","level":"never"},{"activity":"Lifting (Up to 10 pounds)","level":"never"}],"benefits":["State, health, dental, life, and vision insurance.","12 vacation, 12 sick, and 3 personal time days of compensated time.","Teachers’ Retirement System Pension","Deferred compensation plan"]},{"id":"service-desk-supervisor","title":"Service Desk Supervisor","salaryGrade":"","jobCode":"","directReports":"8-12","flsa":"Exempt","reportsTo":"IT Service Management Manager","department":"Information Technology","revolvingDoor":"No","location":"Springfield, IL","summary":["Under the direction of the IT Service Management Manager, the Service Desk Supervisor supervises the agency’s internal service desk, leading Help Desk Technicians, Technical Support Analysts, and Principal Technical Support Analysts (8-12 staff) in delivering first-, second-, and third-level support and fulfilling service requests. The position is accountable for daily service desk operations, staffing, scheduling, and coverage, incident and service request performance against service level agreements (SLAs) and operational level agreements (OLAs), escalation and major incident coordination, and the quality of the end-user support experience.","The incumbent hires, coaches, and evaluates service desk staff, governs ticket quality and Knowledge-Centered Service (KCS) practices, and applies ITIL 4 to drive consistent, continually improving service."],"duties":["Supervise, schedule, and assign 8-12 service desk staff across Help Desk Technician, Technical Support Analyst, and Principal Technical Support Analyst roles; manage shift, in-person, and on-call coverage, workload distribution, and queue performance to meet service level targets.","Recruit, hire, train, coach, and evaluate service desk staff; conduct performance reviews and recommend personnel actions.","Manage daily service desk queue operations for Incident Management and Service Request Management, monitoring backlog, ticket aging, reopen rates, and SLA/OLA compliance to prevent bottlenecks and breaches, and coordinate incident and service request handoffs, escalations, and workload balancing with the IT asset management and service configuration management team.","Enforce IT service management policies, procedures, and standards across the service desk in alignment with ITIL 4, including accurate categorization, prioritization, configuration item and asset linking, and timely user communication, through regular ticket quality reviews and coaching.","Govern Knowledge Management (KCS) within the service desk, ensuring knowledge articles are captured in the flow of work, reviewed for accuracy, published for self-service, and retired when obsolete.","Oversee Service Request Management procedures for service catalog requests and ensure standard requests are completed within established service levels.","Manage escalations and coordinate major incident response with the Principal Technical Support Analyst and technical teams, directing stakeholder and end-user communications such as service advisories and status updates.","Partner with the Principal Technical Support Analyst to feed recurring incident trends into Problem Management and confirm that known error workarounds are adopted by service desk staff.","Assess service desk readiness for changes and releases, and coordinate support, staff briefings, and user communications for technology rollouts.","Administer day-to-day service desk configuration in the enterprise ITSM platform (e.g., Freshservice), including routing rules, SLA alerts, service catalog fulfillment workflows, and operational dashboards.","Oversee day-to-day use of approved AI-assisted service desk tools, including automated triage, ticket summarization, self-service deflection, KCS knowledge drafting, and queue and trend analytics; monitor output quality and staff compliance with agency AI governance; and coach staff on effective, responsible use.","Track and report service desk performance measures (response and resolution times, first-contact resolution, SLA attainment, user satisfaction, backlog health) to the IT Service Management Manager, and lead team huddles and service reviews.","Mentor and develop service desk staff, maintain technical and customer-service standards, and lead Continual Improvement initiatives that streamline support and improve the end-user experience.","During the transition period and as operational needs require, personally perform Incident Management triage and resolution and Service Request Management fulfillment, and coordinate incident and service request coverage, incident swarming, and cross-training across the ITSM and ITAM teams; with the Configuration Management Supervisor, set and monitor handoff and escalation paths between the service desk and the ITAM group so service continuity and service level targets are maintained. Such work is supplemental and does not alter the position’s primary responsibility for supervising the service desk and its Incident Management and Service Request Management queues.","Perform other duties as assigned."],"ksa":["Knowledge of ITIL 4 principles and practices, including Service Desk, Incident, Major Incident, Service Request, Problem, Knowledge (KCS), and Service Level Management.","Knowledge of IT infrastructure, systems, applications, networks, and enterprise technology environments.","Knowledge of enterprise ITSM platforms (e.g., Freshservice), queue and workforce management, and operational reporting tools.","Knowledge of approved AI-assisted service desk tools and agency AI governance requirements, and the ability to evaluate AI output quality and coach staff in responsible use.","Ability to supervise, schedule, coach, and evaluate staff, and to manage competing service delivery priorities.","Ability to monitor service performance, analyze operational data, and identify opportunities for improvement.","Ability to manage escalations and coordinate issue resolution and major incident communications across technical teams.","Strong leadership, organizational, analytical, and problem-solving skills.","Ability to mentor, coach, and develop technical staff.","Ability to build effective working relationships with IT teams, business stakeholders, and external vendors.","Strong verbal and written communication skills, including clear stakeholder messaging during service disruptions.","Ability to work independently, exercise sound judgment, and make decisions in a fast-paced operational environment."],"minimum":["Bachelor's degree in Information Technology, Computer Science, Business Administration, or a related field or four years of relevant experience in lieu of a degree.","Three (3) years of progressively responsible experience in IT service delivery, IT operations, or technology support.","Two (2) years of experience leading, coordinating, or supervising IT service desk or technical support staff.","Experience managing IT incidents, service requests, escalations, and service performance.","Experience working with IT service management platforms and operational reporting tools."],"preferred":["ITIL 4 Foundation certification or higher.","HDI Support Center Team Lead or Support Center Manager certification, or KCS training.","Experience supervising staff in a multi-tier service desk.","Experience with enterprise ITSM platforms such as Freshservice.","Experience coordinating cross-functional IT teams and service improvement initiatives."],"physical":[{"activity":"Sitting","level":"frequently"},{"activity":"Walking","level":"occasionally"},{"activity":"Standing","level":"occasionally"},{"activity":"Bending (Neck)","level":"occasionally"},{"activity":"Bending (Waist)","level":"occasionally"},{"activity":"Squatting","level":"never"},{"activity":"Climbing","level":"never"},{"activity":"Kneeling","level":"never"},{"activity":"Crawling","level":"never"},{"activity":"Twisting (Neck)","level":"frequently"},{"activity":"Twisting (Waist)","level":"frequently"},{"activity":"Hand Use","level":"frequently"},{"activity":"Reaching","level":"frequently"},{"activity":"Reaching Overhead","level":"occasionally"},{"activity":"Pushing (Up to 10 pounds)","level":"never"},{"activity":"Pulling (Up to 10 pounds)","level":"never"},{"activity":"Lifting (Up to 10 pounds)","level":"never"}],"benefits":["State, health, dental, life, and vision insurance.","12 vacation, 12 sick, and 3 personal time days of compensated time.","Teachers’ Retirement System Pension","Deferred compensation plan"]},{"id":"help-desk-technician","title":"Help Desk Technician","salaryGrade":"","jobCode":"","directReports":"0","flsa":"Non-Exempt","reportsTo":"Service Desk Supervisor","department":"Information Technology","revolvingDoor":"No","location":"Springfield, IL","summary":["Under the direction of the Service Desk Supervisor, the Help Desk Technician serves as the first-level (L1) point of contact for employees seeking technical assistance through phone, email, the self-service portal, or walk-up support. This position performs initial triage, logging, categorization, and prioritization of incidents and service requests; resolves common technical problems at first contact using established knowledge articles and known error workarounds; fulfills standard service catalog requests; and escalates issues that require elevated support to the appropriate IT support personnel. The incumbent maintains accurate service desk records and ensures employees receive timely, courteous, and effective technical assistance."],"duties":["Serve as the initial point of contact for employees seeking technical assistance through phone, email, the self-service portal, or walk-up support.","Receive, log, categorize, prioritize, and route incidents and service requests accurately in the enterprise ITSM platform, linking affected users and configuration items or assets to support service level performance and reporting.","Perform first-level troubleshooting and achieve first-contact resolution for common hardware, software, printer, and connectivity issues.","Troubleshoot and resolve common issues on corporate and personal Windows, macOS, and Linux workstations.","Troubleshoot and resolve common issues on corporate and personal mobile devices managed through the enterprise mobile device management solution.","Perform password resets, account unlocks, multi-factor authentication assistance, and routine access requests in accordance with established identity and security procedures.","Fulfill standard service catalog requests, such as software guidance, standard software installation, and routine account updates, within established service level targets.","Apply documented knowledge base articles and known error workarounds to restore service quickly; flag outdated articles and capture new Knowledge-Centered Service (KCS) entries in the flow of work.","Use approved AI-assisted service desk tools, including virtual agent handoffs, ticket summarization, and knowledge search and drafting aids, within agency security and privacy guidelines to accelerate first-level triage, first-contact resolution, and standard request fulfillment, and verify AI-generated content for accuracy before responding to employees.","Coordinate onboarding and offboarding service request intake and standard account and access checklists, and hand off equipment preparation and collection to the IT Support Specialist.","Escalate unresolved or complex technical issues to Technical Support Analysts or other appropriate IT support personnel, attaching complete symptoms, error messages, and troubleshooting steps taken.","Recognize potential widespread or high-impact outages early, link related user tickets to the parent major incident, and relay approved status updates and workarounds to affected staff.","Maintain accurate service desk tickets, documenting troubleshooting steps, resolutions, and follow-up activities, and keep users informed of ticket status to meet service level targets.","Provide employees with guidance on technology resources, applications, and standard IT procedures.","Capture and verify equipment assignment and return details on service desk tickets, and route asset record updates to the IT Support Specialist.","Follow established IT policies, procedures, security practices, and Change Enablement schedules when providing technical support.","Work alternate shifts when necessary and serve in an on-call capacity, including holidays and weekends.","During the transition period and as operational needs require, perform first-level Incident Management triage and resolution and Service Request Management intake and fulfillment, including asset-related incidents and requests and peak-queue swarming, during peak volume, staffing transitions, or technology rollouts, and route or hand off work to the appropriate service desk tier or ITAM group through established escalation paths with complete documentation. Such work is supplemental and does not alter the position’s primary responsibility for first-level incident triage, first-contact resolution, and standard service request fulfillment.","Perform other duties as assigned."],"ksa":["Basic knowledge of computer hardware, software, operating systems, and common office technology.","Basic knowledge of Microsoft 365 applications, printers, peripherals, and network connectivity.","Basic knowledge of service desk operations, the distinction between incidents and service requests, and service level fundamentals.","Basic knowledge of approved AI-assisted service desk tools and agency AI, security, and privacy guidelines, and the ability to verify the accuracy of AI-generated content.","Ability to perform routine technical troubleshooting and follow established procedures, knowledge articles, and security verification steps.","Ability to provide professional, courteous, and responsive customer service.","Ability to communicate technical information clearly to employees with varying levels of technical knowledge.","Strong organizational, time management, and attention-to-detail skills.","Ability to prioritize service requests and recognize when issues require escalation.","Ability to maintain accurate records and documentation.","Ability to work effectively in a team-oriented environment.","Willingness to learn new technologies, systems, and technical support practices."],"minimum":["High school diploma or equivalent.","One (1) year of experience in customer service, technical support, help desk operations, or a related field.","Basic experience using computers, Microsoft Office applications, and common technology equipment."],"preferred":["CompTIA A+ or CompTIA Tech+ certification.","ITIL 4 Foundation certification.","HDI Customer Service Representative or Support Center Analyst certification.","Experience using an enterprise ITSM ticketing system (e.g., Freshservice) and Microsoft 365."],"physical":[{"activity":"Sitting","level":"frequently"},{"activity":"Walking","level":"frequently"},{"activity":"Standing","level":"frequently"},{"activity":"Bending (Neck)","level":"occasionally"},{"activity":"Bending (Waist)","level":"occasionally"},{"activity":"Squatting","level":"occasionally"},{"activity":"Climbing","level":"occasionally"},{"activity":"Kneeling","level":"occasionally"},{"activity":"Crawling","level":"occasionally"},{"activity":"Twisting (Neck)","level":"occasionally"},{"activity":"Twisting (Waist)","level":"occasionally"},{"activity":"Hand Use","level":"constantly"},{"activity":"Reaching","level":"occasionally"},{"activity":"Reaching Overhead","level":"occasionally"},{"activity":"Pushing (Up to 10 pounds)","level":"occasionally"},{"activity":"Pulling (Up to 10 pounds)","level":"occasionally"},{"activity":"Lifting (Up to 10 pounds)","level":"occasionally"}],"benefits":["State, health, dental, life, and vision insurance.","12 vacation, 12 sick, and 3 personal time days of compensated time.","Teachers’ Retirement System Pension","Deferred compensation plan"]},{"id":"technical-support-analyst","title":"Technical Support Analyst","salaryGrade":"","jobCode":"","directReports":"0","flsa":"Non-Exempt","reportsTo":"Service Desk Supervisor","department":"Information Technology","revolvingDoor":"No","location":"Springfield, IL","summary":["Under the direction of the Service Desk Supervisor, the Technical Support Analyst provides elevated (L2) technical support, diagnostic analysis, and in-person support for hardware, software, operating system, application, endpoint, identity, and connectivity issues escalated from the help desk or requiring hands-on resolution. The incumbent independently diagnoses and resolves moderately complex technical problems, fulfills and coordinates elevated service requests, identifies recurring issues for Problem Management, and maintains technical documentation and knowledge, working within ITIL 4 practices to restore and improve service for agency staff."],"duties":["Investigate, diagnose, and resolve escalated L2 incidents and complex service requests involving Windows, macOS, mobile devices, Microsoft 365, enterprise applications, Active Directory/Entra ID, VPN, and wired and wireless connectivity.","Provide in-person and desk-side technical support for agency staff, meeting rooms and conference room technology, and high-priority users when remote resolution is insufficient.","Reproduce, isolate, and document multi-symptom issues, and provide complete diagnostic information when escalating systemic or infrastructure-level issues to the Principal Technical Support Analyst or technical teams.","Diagnose and resolve user-reported issues with deployed endpoints, peripherals, and software, and apply approved configurations through enterprise endpoint management tools to restore service, coordinating device reimaging, replacement, and reassignment with the IT Support Specialist.","Fulfill elevated service catalog requests, such as complex software configurations, specialized endpoint setups, and advanced access requests, in accordance with established service level expectations.","Coordinate technology needs for employee onboarding, offboarding, and moves with the IT Support Specialist, and verify equipment and access are working for the employee.","Maintain accurate service desk tickets, ensuring complete documentation and timely communication with users throughout the incident and request lifecycle.","Analyze incident trends to identify recurring issues, link related tickets, and refer them to the Principal Technical Support Analyst for Problem Management with supporting evidence.","Verify approved endpoint software deployments, operating system upgrades, and Change Enablement rollouts on user devices, and provide post-deployment floor support and user remediation.","Author, review, and curate Knowledge-Centered Service (KCS) articles, L1 troubleshooting guides, and end-user self-help documentation to increase first-contact resolution.","Use approved AI-assisted diagnostic, knowledge-curation, and workflow tools to accelerate elevated (L2) troubleshooting and refine KCS knowledge articles; verify technical accuracy; flag recurring patterns and inaccurate AI suggestions for service desk improvement; and follow agency data-protection policies.","Validate and flag configuration item or asset record discrepancies found during support, coordinating with the IT Support Specialist to maintain CMDB and inventory accuracy.","Provide technical guidance and escalation feedback to Help Desk Technicians and contribute to service desk knowledge and procedures.","Contribute to major incident response by verifying user impact, testing workarounds, and performing targeted user remediation.","During the transition period and as operational needs require, perform first- and second-level Incident Management triage, swarming, and resolution and Service Request Management fulfillment, including peak-queue swarming, to maintain service continuity, and coordinate handoffs and escalations with IT Support Specialists, Systems Support Analysts, and Network Support Analysts, documenting diagnostic steps and outcomes on each ticket. Such work is supplemental and does not alter the position’s primary responsibility for diagnosing and resolving elevated (L2) technical issues, in-person support, and technical analysis.","Perform other duties as assigned."],"ksa":["Knowledge of computer hardware, software, operating systems, and common enterprise applications.","Knowledge of networking fundamentals (TCP/IP, DNS, DHCP, wireless, VPN), Microsoft 365, Active Directory/Entra ID, endpoint management, and IT support tools.","Knowledge of ITIL 4 Incident Management, Service Request Management, Problem Management handoffs, and Knowledge Management (KCS) practices.","Working knowledge of approved AI-assisted diagnostic and knowledge-curation tools, and the ability to verify their technical accuracy in line with agency data-protection policies.","Ability to troubleshoot and resolve moderately complex technical issues independently.","Ability to analyze technical issues, identify potential solutions, and determine when escalation is necessary.","Strong customer service, interpersonal, and problem-solving skills.","Ability to prioritize and manage multiple service requests while meeting established deadlines.","Ability to deliver effective in-person and remote support and explain technical concepts to nontechnical users.","Ability to maintain accurate technical documentation and communicate effectively with IT teams.","Ability to work independently and collaboratively in a team environment."],"minimum":["Associate degree in Information Technology, Computer Science, or a related field, or an equivalent combination of education and experience.","Two (2) years of experience in IT technical support, help desk operations, desk-side support, or a related technical field.","Experience troubleshooting computer hardware, software, operating systems, and enterprise applications.","Experience using ticketing systems and providing technical support in an organizational environment."],"preferred":["ITIL 4 Foundation certification.","CompTIA A+ or CompTIA Network+ certification.","Microsoft 365 or endpoint management certification.","Experience with enterprise endpoint management or mobile device management (e.g., Microsoft Intune).","Experience providing in-person or desk-side technical support."],"physical":[{"activity":"Sitting","level":"frequently"},{"activity":"Walking","level":"frequently"},{"activity":"Standing","level":"frequently"},{"activity":"Bending (Neck)","level":"occasionally"},{"activity":"Bending (Waist)","level":"occasionally"},{"activity":"Squatting","level":"occasionally"},{"activity":"Climbing","level":"occasionally"},{"activity":"Kneeling","level":"occasionally"},{"activity":"Crawling","level":"occasionally"},{"activity":"Twisting (Neck)","level":"occasionally"},{"activity":"Twisting (Waist)","level":"occasionally"},{"activity":"Hand Use","level":"constantly"},{"activity":"Reaching","level":"occasionally"},{"activity":"Reaching Overhead","level":"occasionally"},{"activity":"Pushing (Up to 10 pounds)","level":"occasionally"},{"activity":"Pulling (Up to 10 pounds)","level":"occasionally"},{"activity":"Lifting (Up to 10 pounds)","level":"occasionally"}],"benefits":["State, health, dental, life, and vision insurance.","12 vacation, 12 sick, and 3 personal time days of compensated time.","Teachers’ Retirement System Pension","Deferred compensation plan"]},{"id":"principal-technical-support-analyst","title":"Principal Technical Support Analyst","salaryGrade":"","jobCode":"","directReports":"0","flsa":"Non-Exempt","reportsTo":"Service Desk Supervisor","department":"Information Technology","revolvingDoor":"No","location":"Springfield, IL","summary":["Under the direction of the Service Desk Supervisor, the Principal Technical Support Analyst serves as the senior technical authority (L3) within the service desk, resolving the most complex hardware, software, endpoint, identity, and connectivity issues and serving as the escalation point for issues unresolved at lower tiers. The incumbent owns Problem Management for service desk issues, leading root-cause analysis, maintaining known error records and workarounds, and driving corrective actions, and directs the technical response to major incidents and outages.","The position exercises independent judgment, represents the service desk in Change Enablement reviews, partners with the ITOM team (Technology Operations), Information Security, and application teams, and provides technical leadership, mentoring, and standards for Technical Support Analysts and Help Desk Technicians. Decisions made in this role directly affect agency-wide service availability and the recurrence of technical problems."],"duties":["Diagnose and resolve complex, cross-platform incidents spanning Windows, macOS, mobile devices, Microsoft 365, identity and authentication, enterprise applications, and network connectivity.","Serve as the senior escalation point for complex technical issues that cannot be resolved through standard service desk support, and determine the resolution approach.","Diagnose end-user device, identity, and access issues affecting certificate-based network authentication (802.1X) and secure remote access (SASE/VPN) by analyzing client logs, device configurations, and dependencies, and escalate network-side configuration faults to the Network Support Analyst.","Own Problem Management for service desk issues: log and prioritize reactive and proactive problem records, lead structured root-cause analysis across service desk, IT asset management, Information Security, and ITOM teams, and drive corrective actions to permanent resolution, handing off infrastructure-level root causes to the ITOM team (Technology Operations).","Maintain the Known Error Database (KEDB), documenting, validating, and publishing workarounds and permanent fixes for service desk use, and track known error closure through Change Enablement.","Direct the technical response to major incidents and outages: mobilize and lead technical response bridges, coordinate technical teams, including the ITOM team (Technology Operations) for infrastructure-level restoration, and vendors, drive rapid service restoration, coordinate status communications with the Service Desk Supervisor, and lead post-incident review and corrective actions.","Diagnose complex, user-impacting failures of endpoint management, software deployment, system update, and configuration policies, assess their impact on users, and recommend policy or baseline changes to the Systems Support Analyst and the Configuration Management Supervisor.","Represent the service desk in Change Enablement (Change Advisory Board) technical reviews, author requests for change for systemic fixes, evaluate end-user impact of proposed changes, and validate backout plans.","Evaluate, test, and implement technology solutions, upgrades, and fixes, and validate outcomes.","Design and implement scripts, automations, and ITSM platform workflows (e.g., Freshservice automation rules and service catalog fulfillment logic) to reduce manual effort and improve resolution times.","Lead the technical evaluation, workflow and prompt design, and tuning of approved AI and automation capabilities for advanced (L3) diagnostics, root-cause trend analysis, known error identification, and major incident summarization, and establish technical verification standards for AI-assisted troubleshooting across the service desk.","Conduct proactive trend analysis of high-volume incident categories, service level breaches, and recurring failures, and recommend configuration, technical, or process improvements under Continual Improvement.","Develop and maintain technical documentation, troubleshooting procedures, known error articles, and knowledge base resources.","Serve as technical lead for the service desk: mentor and develop Technical Support Analysts and Help Desk Technicians, and establish troubleshooting standards and knowledge.","During the transition period and as operational needs require, lead incident swarming across the ITSM and ITAM groups and provide Incident Management resolution and Service Request Management fulfillment support to maintain service continuity, ensuring complex incidents and requests are escalated and handed off along established paths with complete diagnostic information. Such work is supplemental and does not alter the position’s primary responsibility for advanced (L3) troubleshooting, Problem Management ownership, and leading the technical response to major incidents and outages.","Perform other duties as assigned."],"ksa":["Advanced knowledge of computer hardware, software, operating systems, and enterprise technology environments.","Knowledge of networking fundamentals, Active Directory/Entra ID, Microsoft 365, endpoint management, identity and secure access technologies, and system administration.","Knowledge of ITIL 4 practices, particularly Problem Management, Major Incident Management, Incident Management, Knowledge Management (KCS), and Change Enablement.","Ability to diagnose and resolve complex technical issues across multiple platforms and systems.","Ability to lead root-cause analysis and major incident technical response, and to implement effective corrective actions.","Knowledge of scripting and automation tools and enterprise ITSM platform capabilities (e.g., Freshservice workflows, known error records, and analytics).","Advanced knowledge of AI-assisted diagnostic, automation, and analytics capabilities, and the ability to design prompts and workflows and set verification standards for their use in complex troubleshooting.","Ability to manage multiple technical priorities and work independently on complex assignments, exercising sound judgment under pressure during outages.","Strong analytical, critical-thinking, and problem-solving skills.","Ability to collaborate with technical teams and communicate complex information to nontechnical users.","Ability to mentor and provide technical leadership to support staff.","Strong verbal and written communication and documentation skills."],"minimum":["Bachelor's degree in Information Technology, Computer Science, or a related field, or an equivalent combination of education and experience.","Four (4) years of progressively responsible experience in IT technical support, systems administration, or a related technical field.","Experience troubleshooting enterprise hardware, software, operating systems, and network-related issues.","Experience performing root-cause analysis and resolving escalated or complex incidents.","Experience supporting enterprise IT environments and endpoint management technologies."],"preferred":["ITIL 4 Foundation certification or higher (e.g., ITIL 4 Specialist: Create, Deliver and Support).","Relevant technical certifications, such as CompTIA Network+, Security+, Microsoft certifications, or equivalent.","Experience with Microsoft 365, Active Directory, endpoint management, and enterprise support tools.","Experience authoring requests for change and participating in change advisory reviews.","Experience leading major incident or outage response and maintaining known error records."],"physical":[{"activity":"Sitting","level":"frequently"},{"activity":"Walking","level":"frequently"},{"activity":"Standing","level":"frequently"},{"activity":"Bending (Neck)","level":"occasionally"},{"activity":"Bending (Waist)","level":"occasionally"},{"activity":"Squatting","level":"occasionally"},{"activity":"Climbing","level":"occasionally"},{"activity":"Kneeling","level":"occasionally"},{"activity":"Crawling","level":"occasionally"},{"activity":"Twisting (Neck)","level":"occasionally"},{"activity":"Twisting (Waist)","level":"occasionally"},{"activity":"Hand Use","level":"constantly"},{"activity":"Reaching","level":"occasionally"},{"activity":"Reaching Overhead","level":"occasionally"},{"activity":"Pushing (Up to 10 pounds)","level":"occasionally"},{"activity":"Pulling (Up to 10 pounds)","level":"occasionally"},{"activity":"Lifting (Up to 10 pounds)","level":"occasionally"}],"benefits":["State, health, dental, life, and vision insurance.","12 vacation, 12 sick, and 3 personal time days of compensated time.","Teachers’ Retirement System Pension","Deferred compensation plan"]},{"id":"configuration-management-supervisor","title":"Configuration Management Supervisor","salaryGrade":"","jobCode":"","directReports":"3-5","flsa":"Exempt","reportsTo":"IT Service Management Manager","department":"Information Technology","revolvingDoor":"No","location":"Springfield, IL","summary":["Under the direction of the IT Service Management Manager, the Configuration Management Supervisor supervises the IT asset management and service configuration management team (3-5 staff), including IT Support Specialists, Systems Support Analysts, and Network Support Analysts, and is accountable for the IT Asset Management and Service Configuration Management practices. The position establishes configuration standards, configuration management database (CMDB) structure and data quality controls, and asset lifecycle policies from acquisition through secure disposal, and ensures configuration and asset information is accurate, complete, and reliable for change, incident, problem, security, audit, and financial decisions.","The incumbent applies ITIL 4 practices and partners with the ITOM team (Technology Operations), Information Security, Procurement, and the agency asset system of record to manage lifecycle risk, license compliance, and audit readiness. Errors in this function can result in audit findings, financial exposure from licensing or asset loss, and unreliable change and incident decisions."],"duties":["Supervise, schedule, and assign IT Support Specialists, Systems Support Analysts, and Network Support Analysts; hire, train, coach, and evaluate staff; and conduct performance reviews.","Establish, maintain, and enforce IT Asset Management and Service Configuration Management policies, procedures, standards, and processes in alignment with ITIL 4.","Govern the CMDB: define configuration item types, attributes, relationships, and ownership; set data quality targets; and oversee discovery reconciliation and CMDB health audits.","Govern CMDB and IT asset data quality for discovery, inventory, and monitoring feeds supplied by the ITOM team (Technology Operations), and maintain agreed interfaces for configuration data shared between Service Configuration Management and IT operations.","Govern AI-assisted discovery, CMDB reconciliation, anomaly and configuration drift detection, and asset and license optimization analytics across IT Asset Management and Service Configuration Management, ensuring data quality, audit defensibility, and compliance with agency AI and security policies.","Oversee IT asset lifecycle management for hardware, endpoints, servers, network equipment, software, and SaaS subscriptions, from request and acquisition through receiving, deployment, maintenance, refresh, reclamation, and secure disposal, in coordination with the agency asset system of record.","Oversee software asset management and license compliance, including entitlement records, usage reconciliation, SaaS utilization reviews, vendor audits, and renewal planning.","Establish and oversee configuration baselines and standards for endpoints, systems, and network devices, and monitor compliance and drift with responsible technical teams, Information Security, and the ITOM team (Technology Operations).","Serve as the configuration authority in Change Enablement (Change Advisory Board) reviews, validating configuration item impact assessments and dependency maps, and confirming that new or redesigned infrastructure delivered by the ITOM team (Technology Operations) is registered in the CMDB with baselines and CI relationships before entering production.","Oversee Service Configuration Management, IT asset stewardship, and escalated systems and network support performed by Systems Support Analysts and Network Support Analysts, enforcing SLA/OLA compliance and clear handoff boundaries with the ITOM team (Technology Operations), and coordinate incident and service request handoffs, escalations, and workload balancing with the Service Desk Supervisor.","Plan and conduct configuration and asset audits and inventories, investigate discrepancies, and report findings and corrective actions.","Manage vendor and supplier relationships for asset procurement, warranties, maintenance, licensing, and disposal services.","Provide asset, licensing, and refresh planning data to support budget recommendations and technology investment decisions.","Maintain IT asset management and service configuration management knowledge articles, procedures, and operational runbooks, and promote consistent practices across IT.","Report configuration and asset management metrics, risks, and audit status (CMDB accuracy, asset lifecycle status, end-of-support exposure, license utilization, service levels) to the IT Service Management Manager.","Drive Continual Improvement initiatives in asset automation, endpoint provisioning, CMDB discovery, and lifecycle cost management.","During the transition period and as operational needs require, assign IT asset management and service configuration management staff to incident swarming and service request coverage coordinated by the Service Desk Supervisor and, as needed, personally perform Incident Management triage and resolution and Service Request Management fulfillment to maintain service continuity; with the Service Desk Supervisor, agree and monitor handoff and escalation paths between the service desk and the ITAM group. Such work is supplemental and does not alter the position’s primary responsibility for supervising IT Asset Management and Service Configuration Management.","Perform other duties as assigned."],"ksa":["Knowledge of ITIL 4 Service Configuration Management, IT Asset Management, and software asset management principles, and their relationship to Change Enablement and Service Level Management.","Knowledge of CMDB design, configuration item modeling, discovery, reconciliation, and relationship mapping.","Knowledge of AI-assisted discovery, CMDB reconciliation, and asset analytics tools, and of the data quality, audit, and agency AI governance controls required to oversee them.","Knowledge of IT asset lifecycles, hardware and software licensing models, and audit practices.","Knowledge of enterprise ITSM/ITAM platforms (e.g., Freshservice), endpoint management and device enrollment platforms (e.g., Microsoft Intune, Apple Business Manager), and asset management tools.","Broad technical literacy across end-user hardware, server, cloud, and network environments sufficient to supervise specialist analysts and enforce configuration standards.","Knowledge of information security principles related to configuration baselines and secure asset disposal.","Ability to supervise, develop, and evaluate staff.","Ability to develop policies, standards, and controls, and ensure compliance.","Ability to analyze asset and configuration data, identify risks, and recommend corrective actions.","Strong organizational, analytical, communication, and vendor management skills.","Ability to collaborate across IT, Procurement, Finance and property control, and Information Security."],"minimum":["Bachelor's degree in Information Technology, Computer Science, Business Administration, or a related field, or four years of relevant experience in lieu of a degree.","Five (5) years of progressively responsible experience in IT asset management, service configuration management, systems or network support, or IT operations.","One (1) to two (2) years of experience leading, coordinating, or supervising technical staff or IT processes.","Experience managing IT asset inventories, configuration records, or CMDB data.","Experience working with IT service management or asset management platforms."],"preferred":["ITIL 4 Foundation certification or higher.","IAITAM certification such as Certified Software Asset Manager (CSAM), Certified Hardware Asset Management Professional (CHAMP), or Certified IT Asset Manager (CITAM).","Experience governing a CMDB or IT asset management program on an enterprise platform (e.g., Freshservice).","Experience preparing for software license or asset audits, including public-sector property requirements."],"physical":[{"activity":"Sitting","level":"frequently"},{"activity":"Walking","level":"occasionally"},{"activity":"Standing","level":"occasionally"},{"activity":"Bending (Neck)","level":"occasionally"},{"activity":"Bending (Waist)","level":"occasionally"},{"activity":"Squatting","level":"never"},{"activity":"Climbing","level":"never"},{"activity":"Kneeling","level":"never"},{"activity":"Crawling","level":"never"},{"activity":"Twisting (Neck)","level":"frequently"},{"activity":"Twisting (Waist)","level":"frequently"},{"activity":"Hand Use","level":"frequently"},{"activity":"Reaching","level":"frequently"},{"activity":"Reaching Overhead","level":"occasionally"},{"activity":"Pushing (Up to 10 pounds)","level":"never"},{"activity":"Pulling (Up to 10 pounds)","level":"never"},{"activity":"Lifting (Up to 10 pounds)","level":"never"}],"benefits":["State, health, dental, life, and vision insurance.","12 vacation, 12 sick, and 3 personal time days of compensated time.","Teachers’ Retirement System Pension","Deferred compensation plan"]},{"id":"it-support-specialist","title":"IT Support Specialist","salaryGrade":"","jobCode":"","directReports":"0","flsa":"Non-Exempt","reportsTo":"Configuration Management Supervisor","department":"Information Technology","revolvingDoor":"No","location":"Springfield, IL","summary":["Under the direction of the Configuration Management Supervisor, the IT Support Specialist executes the day-to-day IT asset management (ITAM) lifecycle for agency technology, ensuring computers, mobile devices, and peripherals are received, tagged, prepared, configured, deployed, tracked, recovered, and securely disposed of in accordance with IT asset management procedures. The incumbent images and enrolls devices in enterprise management, maintains accurate asset and configuration item records, reconciles physical inventory with system records, and tracks software license assignments.","The position supports ITIL 4 IT Asset Management and Service Configuration Management practices, fulfills hardware and software service requests, and ensures agency assets are accounted for, secure, and ready for use."],"duties":["Image, configure, and enroll computers and mobile devices using enterprise imaging and mobile device management tools (e.g., Microsoft Intune with automated device enrollment and Apple Business Manager), following approved configuration baselines and standard software packages.","Receive, inspect, tag, and record computers, mobile devices, monitors, docks, and peripherals in asset management records, in coordination with the agency asset system of record and state property requirements.","Deploy, install, reassign, and recover equipment for employee onboarding, offboarding, moves, and refresh cycles, and update assignment, location, and status records.","Maintain accurate asset and endpoint configuration item records in the enterprise ITSM/ITAM platform (e.g., Freshservice), including lifecycle state, user assignment, location, warranty, and disposal data.","Fulfill service catalog requests for new-hire equipment, hardware replacements, peripherals, loaner and travel devices, and standard software assignments within established service level targets.","Conduct scheduled physical inventories and reconcile stockroom counts with asset, endpoint management, discovery, and CMDB records; investigate and report discrepancies.","Manage the stockroom, spare equipment, loaner devices, and accessories, monitor stock levels for refresh and replacement needs, and coordinate hardware warranty claims, repairs, and vendor returns (RMA).","Track software license assignments and entitlements, reclaim unused software and SaaS licenses during offboarding or inactivity, and compile license audit data for the Configuration Management Supervisor.","Use approved AI-assisted IT asset management, CMDB, and documentation tools within agency guidelines to speed asset intake, inventory discrepancy checks, license-tracking summaries, and routine fulfillment updates, and verify all asset and configuration records before submission.","Prepare devices for redeployment or secure disposal, ensuring data sanitization in accordance with security procedures, and maintain chain-of-custody and disposal documentation.","Execute approved endpoint refresh deployments, bulk device rollouts, and standard changes under the direction of the Configuration Management Supervisor.","Resolve incidents escalated from the service desk that arise from asset provisioning, imaging, device enrollment, deployment, or hardware condition, documenting work and linking affected assets and configuration items accurately.","Maintain IT asset management procedures, imaging and enrollment checklists, stockroom procedures, and knowledge articles.","Prepare and deploy equipment for office moves, workstation setups, and conference room hardware refreshes, and maintain secure media sanitization logs.","During the transition period and as operational needs require, support the service desk by performing first-level Incident Management triage and resolution and Service Request Management fulfillment, primarily for hardware, peripheral, imaging, endpoint, and software-related incidents and requests, and join incident swarming as assigned, handing off or escalating issues outside this scope to the appropriate service desk tier or ITAM analyst with complete documentation. Such work is supplemental and does not alter the position’s primary responsibility for IT asset lifecycle, inventory accuracy, and configuration record management.","Perform other duties as assigned."],"ksa":["Knowledge of IT hardware, peripherals, operating systems, and device setup.","Knowledge of IT asset management concepts, lifecycle processes, and inventory control.","Knowledge of device imaging, configuration, and mobile device management enrollment.","Knowledge of enterprise ITSM/ITAM platforms (e.g., Freshservice) for asset tracking, CMDB updates, and Service Request Management fulfillment.","Working knowledge of approved AI-assisted asset management and documentation tools, and the ability to verify AI-suggested asset and configuration record updates before submission.","Knowledge of software asset management concepts, license tracking, and SaaS entitlement management.","Knowledge of data sanitization and secure disposal practices.","Ability to maintain accurate records and reconcile data across systems.","Ability to follow procedures carefully and identify discrepancies.","Strong organizational skills, attention to detail, and customer service skills.","Ability to work independently and collaboratively with IT staff and vendors."],"minimum":["High school diploma or equivalent.","One (1) to two (2) years of experience in technical support, IT asset or inventory management, or a related field.","Experience setting up, configuring, imaging, or deploying computers or mobile devices.","Experience maintaining records or inventory in a business system."],"preferred":["Associate degree in Information Technology or a related field.","ITIL 4 Foundation certification.","IAITAM asset management certification or training (e.g., CHAMP).","CompTIA A+ certification.","Experience with mobile device management or endpoint imaging tools (e.g., Microsoft Intune, Apple Business Manager).","Experience with asset management or ITSM platforms (e.g., Freshservice)."],"physical":[{"activity":"Sitting","level":"frequently"},{"activity":"Walking","level":"frequently"},{"activity":"Standing","level":"frequently"},{"activity":"Bending (Neck)","level":"occasionally"},{"activity":"Bending (Waist)","level":"occasionally"},{"activity":"Squatting","level":"occasionally"},{"activity":"Climbing","level":"occasionally"},{"activity":"Kneeling","level":"occasionally"},{"activity":"Crawling","level":"occasionally"},{"activity":"Twisting (Neck)","level":"occasionally"},{"activity":"Twisting (Waist)","level":"occasionally"},{"activity":"Hand Use","level":"constantly"},{"activity":"Reaching","level":"occasionally"},{"activity":"Reaching Overhead","level":"occasionally"},{"activity":"Pushing (Up to 25-40 pounds)","level":"occasionally"},{"activity":"Pulling (Up to 25-40 pounds)","level":"occasionally"},{"activity":"Lifting (Up to 25-40 pounds)","level":"occasionally"}],"benefits":["State, health, dental, life, and vision insurance.","12 vacation, 12 sick, and 3 personal time days of compensated time.","Teachers’ Retirement System Pension","Deferred compensation plan"]},{"id":"systems-support-analyst","title":"Systems Support Analyst","salaryGrade":"","jobCode":"","directReports":"0","flsa":"Non-Exempt","reportsTo":"Configuration Management Supervisor","department":"Information Technology","revolvingDoor":"No","location":"Springfield, IL","summary":["Under the direction of the Configuration Management Supervisor, the Systems Support Analyst serves as the configuration and asset specialist for the agency’s on-premises and cloud server, virtualization, storage, backup, and endpoint environments. This position stewards Service Configuration Management (CMDB) data for system and endpoint configuration items, including CI dependency and service-impact mapping; governs system and endpoint configuration baselines, compliance verification, and drift detection; maintains IT asset lifecycle, maintenance, and license compliance records for systems assets; executes pre-approved standard infrastructure changes under approved ITOM and Change Enablement standards, validating configuration item impact beforehand and verifying CMDB records afterward; and resolves escalated systems incidents and service requests in coordination with the service desk and the ITOM team (Technology Operations).","The role exercises independent technical judgment over configuration accuracy, baseline compliance, and audit readiness for systems configuration items; enterprise server, virtualization, storage, and backup administration, backup and disaster recovery operations, enterprise monitoring and event management, architectural design, and normal, emergency, and non-standard infrastructure changes are the responsibility of the ITOM team (Technology Operations). The incumbent uses discovery and monitoring data supplied by the ITOM team to verify CMDB and configuration accuracy, and escalates infrastructure-level incidents and changes to the ITOM team with complete CI, configuration, and diagnostic context, working with Information Security and the service desk in alignment with ITIL 4 practices. Errors in this role can lead to failed or misjudged changes, unreliable incident and problem decisions, security baseline gaps, audit findings, and software license cost exposure."],"duties":["Steward Service Configuration Management (CMDB) for Windows Server and Linux/UNIX server, virtualization, storage, backup, cloud, and endpoint configuration items, maintaining CI attributes, operating system builds, service dependency maps, and discovery reconciliation to support change, incident, problem, and audit decisions.","Govern system and endpoint configuration baselines: develop, maintain, and verify them, detect and analyze configuration drift, coordinate drift remediation with the ITOM team (Technology Operations) and the responsible technical teams, evaluate baseline change recommendations from the service desk, and report compliance exceptions.","Reconcile configuration and asset data across endpoint management (e.g., Microsoft Intune), directory, CMDB, and asset records, and resolve discrepancies.","Maintain IT Asset Management records for server, virtualization, cloud, and endpoint infrastructure by tracking hardware warranties, operating system and software versions, end-of-support timelines, and software entitlements to maintain license, audit, and lifecycle compliance.","Investigate, diagnose, and resolve complex and escalated systems incidents and service requests, perform root-cause analysis of configuration and systems issues and contribute findings to Problem Management, and escalate infrastructure-level incidents, architectural defects, core platform redesigns, or vendor-level issues to the ITOM team (Technology Operations) with complete CMDB context and diagnostic evidence.","Serve as the systems configuration specialist in major incident technical response for systems-impacting outages: isolate causes using CI dependency and service-impact maps, advise the service desk and the ITOM team (Technology Operations) on affected systems and configurations, and contribute findings to post-incident reviews and Problem Management.","Execute pre-approved standard infrastructure changes for systems and endpoints, such as routine operating system patching, security remediation, certificate renewals, configuration updates, and standard server or virtual machine provisioning and adjustments, under approved ITOM and Change Enablement standards; validate configuration item and service impact before each change; verify CMDB and configuration records and baseline compliance afterward; and escalate normal, emergency, architectural, and non-standard infrastructure changes to the ITOM team (Technology Operations).","Map CI dependencies and service impacts for systems and endpoints to support Change Enablement evaluation, incident diagnosis, and major incident impact assessment.","Analyze discovery and monitoring data supplied by the ITOM team (Technology Operations) to reconcile CMDB records, identify unregistered or changed configuration items, and detect configuration drift, referring infrastructure health, capacity, and event issues to the ITOM team.","Verify configuration readiness of new systems delivered by the ITOM team (Technology Operations), confirming CMDB registration, CI relationships, configuration baselines, and asset and license records before production handoff.","Maintain accurate backup, recovery, and disaster recovery configuration and dependency records for systems configuration items, and verify that configuration data used by the ITOM team (Technology Operations) for backup and disaster recovery operations is complete and current.","Use scripting and automation tools to standardize configuration checks, reconcile configuration and asset data, validate baselines, and reduce manual effort.","Apply approved AI-assisted CMDB discovery and reconciliation, configuration drift detection, CI impact analysis, and diagnostic aids to accelerate CMDB baseline verification and escalated systems troubleshooting, while verifying AI output and following agency security requirements and Change Enablement controls.","Develop and maintain system configuration documentation, configuration standards, troubleshooting guides, and knowledge and known error articles.","Provide technical guidance on system configuration standards to the service desk and IT Support Specialists, and collaborate with the ITOM team (Technology Operations) and Information Security.","Provide technical support outside of normal business hours, including on-call and 24x7 support as required.","During the transition period and as operational needs require, support the service desk by performing Incident Management triage, swarming, and resolution and Service Request Management fulfillment within systems expertise to maintain service continuity, and hand off or escalate issues outside this scope to the appropriate service desk tier or the ITOM team (Technology Operations) with complete documentation. Such work is supplemental and does not alter the position’s primary responsibility for Service Configuration Management, configuration baselines, systems asset and license records, and the accuracy of system configuration records.","Perform other duties as assigned."],"ksa":["Knowledge of enterprise infrastructure, system administration, operating systems, and virtualization technologies.","Understanding of Microsoft, Linux, and UNIX operating systems and their configuration.","Knowledge of infrastructure components, including servers, storage, backup and recovery, and cloud-based environments.","Knowledge of ITIL 4 practices, particularly Service Configuration Management (CMDB), IT Asset Management, Change Enablement, Incident Management, and Problem Management.","Understanding of discovery and monitoring data sources, configuration baseline and compliance management, CI dependency mapping, Change Enablement procedures for pre-approved standard changes, and troubleshooting methodologies.","Knowledge of IT security principles, system access controls, and infrastructure best practices.","Ability to troubleshoot complex technical issues and identify effective solutions.","Ability to reconcile configuration and asset data and identify configuration drift or discrepancies.","Proficiency with scripting and automation tools to support configuration reconciliation, baseline verification, and audit reporting.","Knowledge of approved AI-assisted CMDB discovery, reconciliation, configuration drift detection, and diagnostic tools, and the ability to validate their output against system configuration baselines and security requirements.","Strong analytical, critical-thinking, and problem-solving skills.","Ability to communicate technical concepts effectively to both technical and nontechnical audiences.","Ability to manage multiple priorities in a fast-paced, team-oriented environment.","Ability to work independently, demonstrate ownership, and follow assignments through completion.","Ability to collaborate effectively with the service desk, IT asset management, Information Security, and ITOM teams while respecting configuration management and IT operations boundaries."],"minimum":["Associate's degree in Computer Science, Information Technology, Information Systems, or a related technical discipline, or two years of relevant experience in lieu of a degree.","Two or more years of experience in systems support, systems administration, IT infrastructure, or a related technical field.","Working knowledge of Microsoft, Linux, or UNIX operating systems.","Experience troubleshooting and maintaining enterprise systems, servers, or infrastructure components.","Understanding of infrastructure and networking protocols.","Experience with system configurations, configuration baselines, system maintenance, and technical troubleshooting.","Familiarity with IT security conventions and infrastructure best practices."],"preferred":["Bachelor's degree in Computer Science, Information Technology, or a related technical discipline.","Experience supporting virtualized environments, cloud infrastructure, storage systems, and backup and recovery solutions.","Experience with configuration management databases, endpoint management, or IT asset management tools (e.g., Freshservice).","Experience with configuration baselines or security hardening standards.","Experience with scripting languages and automation tools.","Familiarity with backup, disaster recovery, and business continuity configurations and dependencies.","Relevant industry certifications, such as CompTIA Server+, CompTIA Cloud+, Microsoft certifications, or Red Hat RHCSA.","ITIL 4 Foundation certification or higher."],"physical":[{"activity":"Sitting","level":"constantly"},{"activity":"Walking","level":"occasionally"},{"activity":"Standing","level":"occasionally"},{"activity":"Bending (Neck)","level":"occasionally"},{"activity":"Bending (Waist)","level":"occasionally"},{"activity":"Squatting","level":"never"},{"activity":"Climbing","level":"never"},{"activity":"Kneeling","level":"never"},{"activity":"Crawling","level":"never"},{"activity":"Twisting (Neck)","level":"occasionally"},{"activity":"Twisting (Waist)","level":"occasionally"},{"activity":"Hand Use","level":"constantly"},{"activity":"Reaching","level":"frequently"},{"activity":"Reaching Overhead","level":"occasionally"},{"activity":"Pushing (Up to 10 pounds)","level":"never"},{"activity":"Pulling (Up to 10 pounds)","level":"never"},{"activity":"Lifting (Up to 10 pounds)","level":"occasionally"}],"benefits":["State, health, dental, life, and vision insurance.","12 vacation, 12 sick, and 3 personal time days of compensated time.","Teachers’ Retirement System Pension","Deferred compensation plan"]},{"id":"network-support-analyst","title":"Network Support Analyst","salaryGrade":"","jobCode":"","directReports":"0","flsa":"Non-Exempt","reportsTo":"Configuration Management Supervisor","department":"Information Technology","revolvingDoor":"No","location":"Springfield, IL","summary":["Under the direction of the Configuration Management Supervisor, the Network Support Analyst serves as the configuration and asset specialist for the agency’s wired, wireless, WAN, firewall, VPN, and secure access service edge (SASE) environments. This position stewards Service Configuration Management (CMDB) data for network and security-device configuration items, including network topology, CI dependency, and service-impact mapping; governs network configuration backups, baselines, compliance verification, and drift detection; maintains IT asset lifecycle, maintenance, and license compliance records for network assets; executes pre-approved standard infrastructure changes under approved ITOM and Change Enablement standards, validating configuration item impact beforehand and verifying CMDB records afterward; and resolves escalated network incidents and service requests in coordination with the service desk and the ITOM team (Technology Operations).","The role exercises independent technical judgment over configuration accuracy, baseline compliance, and audit readiness for network configuration items; enterprise network design and architecture, core routing, switching, and firewall administration, enterprise network monitoring and event management, and normal, emergency, architectural, and non-standard network changes are the responsibility of the ITOM team (Technology Operations). The incumbent uses discovery and monitoring data supplied by the ITOM team to verify CMDB and configuration accuracy, and escalates infrastructure-level incidents and changes to the ITOM team with complete CI, configuration, and diagnostic context, working with Information Security and the service desk in alignment with ITIL 4 practices. Errors in this role can lead to failed or misjudged network changes, prolonged connectivity incidents, security baseline gaps, audit findings, and license or maintenance cost exposure."],"duties":["Steward Service Configuration Management (CMDB) for network and security-device configuration items, including LAN/WAN devices, routers, switches, firewalls, wireless networks, VPNs, secure access service edge (SASE) services, and circuits, maintaining CI attributes, physical and logical topology diagrams, CI dependency and service-impact maps, discovery reconciliation, and configuration backups and baselines to support change, incident, problem, and audit decisions.","Investigate, diagnose, and resolve escalated network, connectivity, VPN, wireless, and performance incidents; escalate infrastructure-level incidents, core architectural redesigns, complex routing or WAN issues, or vendor-level issues to the ITOM team (Technology Operations) with complete CMDB context and diagnostic evidence.","Analyze and verify configurations of network hardware and software, including Cisco IOS, Fortinet FortiOS, routing and switching protocols, and network management tools, against approved baselines and security requirements.","Maintain network configuration backups and version history, compare configurations against approved baselines, identify unauthorized or undocumented changes, and coordinate configuration drift remediation with the ITOM team (Technology Operations).","Verify network configuration compliance with security baselines, including certificate-based 802.1X network authentication settings, and report exceptions to Information Security.","Maintain IT Asset Management records for network hardware, circuits, and subscriptions by tracking device serial numbers, support contracts, warranties, firmware compliance, end-of-support timelines, and firewall, VPN, and management licenses to ensure audit and lifecycle readiness.","Maintain configuration and dependency records for network services and protocols, including TCP/IP, DNS, DHCP, IP subnetting, VPNs, and other enterprise connectivity technologies, and verify their accuracy against approved configurations.","Serve as the network configuration specialist in major incident technical response for network-impacting outages: isolate connectivity faults using topology, CI dependency, and service-impact maps, advise the service desk and the ITOM team (Technology Operations) on affected devices and configurations, and contribute findings to post-incident reviews and Problem Management.","Execute pre-approved standard infrastructure changes for network and security devices, such as switch port and VLAN updates, standard wireless and certificate-based 802.1X configuration updates, and standard firewall rule and configuration updates, under approved ITOM and Change Enablement standards and Information Security requirements; validate configuration item and service impact before each change; verify CMDB and configuration records and baseline compliance afterward; and escalate normal, emergency, architectural, and non-standard network changes to the ITOM team (Technology Operations).","Analyze discovery and monitoring data supplied by the ITOM team (Technology Operations) to reconcile network CMDB records, identify unregistered or changed network devices, and detect configuration drift, referring network availability and event issues to the ITOM team.","Verify configuration readiness of new network infrastructure delivered by the ITOM team (Technology Operations), confirming CMDB registration, topology diagrams, configuration backups and baselines, and asset and license records before production handoff.","Document network configurations, diagrams, procedures, incident resolutions, and knowledge and known error articles to support operational consistency and service desk resolution.","Collaborate with Systems Support Analysts, Information Security, and the ITOM team (Technology Operations) on cross-domain connectivity troubleshooting and certificate and authentication issues, and verify network configuration and dependency records used for disaster recovery and failover.","Provide technical guidance on network configuration standards to the service desk and other IT personnel, and support resolution of escalated network-related incidents and service requests.","Identify opportunities to automate network configuration backups, compliance checks, and diagnostic workflows under Continual Improvement.","Apply approved AI-assisted network telemetry analysis, CMDB discovery and reconciliation, configuration drift detection, CI impact analysis, and diagnostic aids to accelerate network CMDB baseline verification and escalated network troubleshooting, while verifying AI output and following agency security requirements and Change Enablement controls.","Provide technical support outside normal business hours, including on-call or after-hours support as required.","During the transition period and as operational needs require, support the service desk by performing Incident Management triage, swarming, and resolution and Service Request Management fulfillment within network and connectivity expertise to maintain service continuity, and hand off or escalate issues outside this scope to the appropriate service desk tier or the ITOM team (Technology Operations) with complete documentation. Such work is supplemental and does not alter the position’s primary responsibility for Service Configuration Management, network configuration baselines, network asset and license records, and the accuracy of network configuration records.","Perform other duties as assigned."],"ksa":["Knowledge of networking concepts, infrastructure, hardware, and communication technologies.","Understanding of TCP/IP, DNS, DHCP, routing, switching, VLANs, and IP subnetting.","Familiarity with network equipment, including routers, switches, firewalls, and wireless access points.","Understanding of wired and wireless network technologies, including certificate-based 802.1X authentication, VPNs, SASE, and remote access solutions.","Working knowledge of Cisco IOS, Fortinet FortiOS, and other network operating systems, and of network monitoring and configuration backup tools.","Knowledge of approved AI-assisted network telemetry, anomaly analysis, and diagnostic tools, and the ability to validate their output against network configuration baselines and security requirements.","Knowledge of ITIL 4 practices, particularly Service Configuration Management (CMDB), IT Asset Management, Change Enablement, Incident Management, and Problem Management.","Understanding of network security principles, firewall rule hygiene, access controls, and infrastructure best practices.","Ability to diagnose and resolve network connectivity, performance, and configuration issues.","Ability to interpret and maintain network diagrams, configurations, CMDB dependency relationships, and configuration baselines, and to execute pre-approved standard network changes in accordance with Change Enablement procedures.","Strong analytical, critical-thinking, and problem-solving skills.","Ability to manage multiple assignments and priorities in a fast-paced, team-oriented environment.","Strong organizational skills and attention to detail when documenting network configurations and support activities.","Ability to communicate technical concepts effectively to both technical and nontechnical audiences.","Ability to work independently while collaborating effectively with the service desk, IT asset management, Information Security, and ITOM teams."],"minimum":["Associate's degree in Computer Science, Information Technology, Computer Networking, or a related technical discipline, or two years of relevant experience in lieu of a degree.","Two or more years of experience in network support, network administration, systems administration, or a related technical field.","Working knowledge of networking protocols and technologies, including TCP/IP, DNS, DHCP, routing, switching, and IP subnetting.","Experience troubleshooting and maintaining network connectivity and infrastructure.","Familiarity with network hardware, including routers, switches, firewalls, and wireless technologies.","Experience with network monitoring tools, network management systems, or infrastructure support technologies.","Understanding of network security practices, VPN technologies, and remote access solutions."],"preferred":["Bachelor's degree in Computer Science, Information Technology, Network Engineering, or a related technical discipline.","Experience supporting Cisco and Fortinet networking environments, including Cisco IOS and FortiOS.","Experience supporting enterprise wired and wireless network environments.","Experience with network configuration management, configuration backup, or CMDB tools (e.g., Freshservice).","Familiarity with MPLS, SD-WAN, and redundant network configurations.","Familiarity with disaster recovery, network redundancy, and business continuity practices.","Cisco CCNA, Fortinet certifications, CompTIA Network+, CompTIA Security+, or other relevant networking certifications.","ITIL 4 Foundation certification or higher."],"physical":[{"activity":"Sitting","level":"occasionally"},{"activity":"Walking","level":"occasionally"},{"activity":"Standing","level":"occasionally"},{"activity":"Bending (Neck)","level":"occasionally"},{"activity":"Bending (Waist)","level":"occasionally"},{"activity":"Squatting","level":"occasionally"},{"activity":"Climbing","level":"never"},{"activity":"Kneeling","level":"occasionally"},{"activity":"Crawling","level":"never"},{"activity":"Twisting (Neck)","level":"occasionally"},{"activity":"Twisting (Waist)","level":"occasionally"},{"activity":"Hand Use","level":"occasionally"},{"activity":"Reaching","level":"occasionally"},{"activity":"Reaching Overhead","level":"occasionally"},{"activity":"Pushing (Up to 10 pounds)","level":"occasionally"},{"activity":"Pulling (Up to 10 pounds)","level":"occasionally"},{"activity":"Lifting (Up to 10 pounds)","level":"occasionally"}],"benefits":["State, health, dental, life, and vision insurance.","12 vacation, 12 sick, and 3 personal time days of compensated time.","Teachers’ Retirement System Pension","Deferred compensation plan"]}];
+
+    const TEAMS = {
+      section: {
+        id: "section",
+        name: "IT Service Management & Asset Management section",
+        purpose: [
+          "The IT Service Management section, under the Deputy Director of Enterprise Services, is the agency's structured front door for enterprise technology services and the steward of the assets and configuration records that support them. Led by the IT Service Management Manager, the section aligns day-to-day support and asset governance with ITIL 4 practices, measurable service levels, and responsible, policy-governed use of AI-assisted tools. It serves approximately 300 agency staff and handles about 12,000 tickets each year, and it is accountable for reliable service delivery, accurate asset and configuration information, and a consistent employee technology experience.",
+          "The section divides its work across two specialized trees with clear ownership."
+        ]
+      },
+      itsm: {
+        id: "itsm",
+        name: "IT Service Management tree",
+        short: "ITSM tree",
+        lead: "Service Desk Supervisor",
+        leadId: "service-desk-supervisor",
+        roles: ["help-desk-technician", "technical-support-analyst", "principal-technical-support-analyst"],
+        purpose: "The IT Service Management tree, led by the Service Desk Supervisor with Help Desk Technicians, Technical Support Analysts, and Principal Technical Support Analysts, delivers first- through third-level support through Incident Management and Service Request Management, owns Problem Management and the Known Error Database, maintains Knowledge Management through Knowledge-Centered Service (KCS), and leads Major Incident coordination."
+      },
+      itam: {
+        id: "itam",
+        name: "IT Asset & Configuration Management tree",
+        short: "ITAM tree",
+        lead: "Configuration Management Supervisor",
+        leadId: "configuration-management-supervisor",
+        roles: ["it-support-specialist", "systems-support-analyst", "network-support-analyst"],
+        purpose: "The IT Asset and Configuration Management tree, led by the Configuration Management Supervisor with IT Support Specialists, Systems Support Analysts, and Network Support Analysts, governs the full hardware and software asset lifecycle, physical endpoint imaging and deployment, enterprise CMDB accuracy, configuration baselines and drift detection, license compliance and audit readiness, and the execution of pre-approved standard infrastructure changes."
+      }
+    };
+
+    const COORDINATION = "To keep Incident Management and Service Request Management seamless across the ITSM and ITAM split, the two supervisors coordinate standing cross-tree handoffs, escalations, and workload balancing, and staff in both trees provide supplemental support and join incident swarming as operational needs require, with every handoff carrying complete documentation.";
+    const ITOM = "The section also maintains a clean operating boundary with the separate ITOM team (Technology Operations): that team owns enterprise Monitoring and Event Management, backup and disaster recovery operations, infrastructure and network architecture, and normal, emergency, and non-standard infrastructure changes, while the section supplies accurate CMDB and configuration data and escalates infrastructure-level issues to it with complete diagnostic context.";
+
+    const GROUPS = {
+      "itsm-manager": "Section leadership",
+      "service-desk-supervisor": "ITSM tree",
+      "help-desk-technician": "ITSM tree",
+      "technical-support-analyst": "ITSM tree",
+      "principal-technical-support-analyst": "ITSM tree",
+      "configuration-management-supervisor": "ITAM tree",
+      "it-support-specialist": "ITAM tree",
+      "systems-support-analyst": "ITAM tree",
+      "network-support-analyst": "ITAM tree"
+    };
+
+    const TEAM_OF = {
+      "itsm-manager": "section",
+      "service-desk-supervisor": "itsm",
+      "help-desk-technician": "itsm",
+      "technical-support-analyst": "itsm",
+      "principal-technical-support-analyst": "itsm",
+      "configuration-management-supervisor": "itam",
+      "it-support-specialist": "itam",
+      "systems-support-analyst": "itam",
+      "network-support-analyst": "itam"
+    };
+
+    const LEVEL_LABEL = {
+      never: "Never (0 hours)",
+      occasionally: "Occasionally (up to 3 hours)",
+      frequently: "Frequently (3–5 hours)",
+      constantly: "Constantly (5–7 hours)"
+    };
+
+    const byId = Object.fromEntries(POSITIONS.map((p) => [p.id, p]));
+    const state = { view: "section", id: null, tab: "overview", query: "" };
+
+    const searchInput = document.getElementById("search");
+    const resultsBox = document.getElementById("results");
+    const detailBody = document.getElementById("detail-body");
+
+    function escapeHtml(value) {
+      return String(value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function highlight(value) {
+      const text = escapeHtml(value);
+      const q = state.query.trim();
+      if (!q) return text;
+      const safe = q.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      return text.replace(new RegExp(safe, "ig"), (m) => "<mark>" + m + "</mark>");
+    }
+
+    function roleText(role) {
+      return [
+        role.title,
+        role.reportsTo,
+        role.flsa,
+        role.summary.join(" "),
+        role.duties.join(" "),
+        role.ksa.join(" "),
+        role.minimum.join(" "),
+        role.preferred.join(" ")
+      ].join(" ").toLowerCase();
+    }
+
+    function matchesQuery(role) {
+      const q = state.query.trim().toLowerCase();
+      if (!q) return true;
+      return roleText(role).includes(q);
+    }
+
+    function setHash() {
+      let hash = "#section";
+      if (state.view === "role") hash = "#role/" + state.id;
+      else if (state.view === "team") hash = "#team/" + state.id;
+      else if (state.view !== "section") hash = "#" + state.view;
+      if (location.hash !== hash) history.replaceState(null, "", hash);
+    }
+
+    function readHash() {
+      const hash = decodeURIComponent(location.hash.replace(/^#/, ""));
+      if (hash.startsWith("role/")) {
+        const id = hash.slice(5);
+        if (byId[id]) return { view: "role", id };
+      }
+      if (hash.startsWith("team/")) {
+        const id = hash.slice(5);
+        if (id === "itsm" || id === "itam") return { view: "team", id };
+      }
+      if (["section", "leadership", "coordination", "itom"].includes(hash)) {
+        return { view: hash, id: null };
+      }
+      return { view: "section", id: null };
+    }
+
+    function select(view, id, tab) {
+      state.view = view;
+      state.id = id || null;
+      if (tab) state.tab = tab;
+      else if (view === "role") state.tab = state.tab || "overview";
+      setHash();
+      render();
+      if (window.matchMedia("(max-width: 980px)").matches) {
+        document.getElementById("detail").scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+
+    function purposeBlock(kind, title, text) {
+      return '<section class="purpose ' + kind + '"><h3>' + escapeHtml(title) + '</h3><p>' + highlight(text) + '</p></section>';
+    }
+
+    function chip(label, view, id) {
+      return '<button class="chip" type="button" data-jump-view="' + view + '" data-jump-id="' + (id || "") + '">' + escapeHtml(label) + '</button>';
+    }
+
+    function list(items) {
+      return "<ul>" + items.map((item) => "<li>" + highlight(item) + "</li>").join("") + "</ul>";
+    }
+
+    function relatedFor(role) {
+      const buttons = [];
+      const reportsToId = POSITIONS.find((p) => p.title === role.reportsTo);
+      if (reportsToId) buttons.push(chip("Reports to " + reportsToId.title, "role", reportsToId.id));
+      else buttons.push(chip(role.reportsTo, "leadership", ""));
+      POSITIONS.filter((p) => p.reportsTo === role.title).forEach((p) => {
+        buttons.push(chip(p.title, "role", p.id));
+      });
+      const team = TEAM_OF[role.id];
+      if (team === "itsm" || team === "itam") buttons.push(chip(TEAMS[team].name + " purpose", "team", team));
+      if (role.id === "itsm-manager") {
+        buttons.push(chip("ITSM tree purpose", "team", "itsm"));
+        buttons.push(chip("ITAM tree purpose", "team", "itam"));
+      }
+      return '<div class="related">' + buttons.join("") + "</div>";
+    }
+
+    function renderRole(role) {
+      const teamKey = TEAM_OF[role.id];
+      let purposes = "";
+      if (teamKey === "section") {
+        purposes = purposeBlock("", "Section purpose", TEAMS.section.purpose[0]) +
+          purposeBlock("itsm", TEAMS.itsm.name, TEAMS.itsm.purpose) +
+          purposeBlock("itam", TEAMS.itam.name, TEAMS.itam.purpose);
+      } else {
+        purposes = purposeBlock(teamKey, TEAMS[teamKey].name + " purpose", TEAMS[teamKey].purpose);
+      }
+
+      const tabs = [
+        ["overview", "Overview"],
+        ["duties", "Duties"],
+        ["qualifications", "Qualifications"],
+        ["physical", "Physical"],
+        ["benefits", "Benefits"]
+      ];
+
+      let body = "";
+      if (state.tab === "overview") {
+        body = role.summary.map((p) => "<p>" + highlight(p) + "</p>").join("");
+        body += "<h3>Where this role sits</h3>";
+        body += "<p>" + highlight(role.title + " reports to " + role.reportsTo + ". Direct reporting staff: " + role.directReports + ". " + role.flsa + ". " + role.location + ".") + "</p>";
+        body += relatedFor(role);
+      } else if (state.tab === "duties") {
+        const q = state.query.trim().toLowerCase();
+        const duties = q ? role.duties.filter((d) => d.toLowerCase().includes(q) || true) : role.duties;
+        body = list(duties);
+        if (q) body += '<p class="note">Matching phrases are highlighted. The full duty list stays available so the description remains complete.</p>';
+      } else if (state.tab === "qualifications") {
+        body = "<h3>Knowledge, skills, and abilities</h3>" + list(role.ksa);
+        body += "<h3>Minimum requirements</h3>" + list(role.minimum);
+        body += "<h3>Preferred qualifications</h3>" + list(role.preferred);
+      } else if (state.tab === "physical") {
+        body = "<p>Hours per day, as marked on the review job description.</p><table class=\"phys\"><thead><tr><th>Activity</th><th>Frequency</th></tr></thead><tbody>";
+        body += role.physical.map((row) => "<tr><td>" + escapeHtml(row.activity) + '</td><td><span class="level ' + row.level + '">' + escapeHtml(LEVEL_LABEL[row.level]) + "</span></td></tr>").join("");
+        body += "</tbody></table>";
+      } else {
+        body = list(role.benefits);
+      }
+
+      detailBody.innerHTML =
+        '<div class="crumb"><button type="button" data-jump-view="section">Section</button><span>/</span><span>' + escapeHtml(GROUPS[role.id]) + "</span></div>" +
+        '<p class="panel-kicker">Job description</p>' +
+        "<h2>" + highlight(role.title) + "</h2>" +
+        purposes +
+        '<div class="facts">' +
+          fact("Reports to", role.reportsTo) +
+          fact("FLSA status", role.flsa) +
+          fact("Direct reports", role.directReports) +
+          fact("Work location", role.location) +
+          fact("Department", role.department) +
+          fact("Revolving door", role.revolvingDoor) +
+          fact("Salary grade", role.salaryGrade || "Not listed") +
+          fact("Job code", role.jobCode || "Not listed") +
+        "</div>" +
+        '<div class="tabs" role="tablist">' +
+          tabs.map(([id, label]) => '<button class="tab" type="button" role="tab" aria-selected="' + (state.tab === id) + '" data-tab="' + id + '">' + label + "</button>").join("") +
+        "</div>" +
+        body;
+    }
+
+    function fact(label, value) {
+      return '<div class="fact"><span>' + escapeHtml(label) + "</span><strong>" + escapeHtml(value) + "</strong></div>";
+    }
+
+    function renderSectionLike() {
+      let html = '<p class="panel-kicker">Overview</p>';
+      if (state.view === "leadership") {
+        html += "<h2>Deputy Director of Enterprise Services</h2>";
+        html += "<p>The IT Service Management Manager reports to the Deputy Director of Enterprise Services. The source packet does not include a job description for the Deputy Director.</p>";
+        html += purposeBlock("", "Section purpose", TEAMS.section.purpose[0]);
+        html += '<div class="related">' + chip("Open manager job description", "role", "itsm-manager") + "</div>";
+      } else if (state.view === "coordination") {
+        html += "<h2>Shared incident and service-request coordination</h2>";
+        html += purposeBlock("itsm", TEAMS.itsm.name, TEAMS.itsm.purpose);
+        html += purposeBlock("itam", TEAMS.itam.name, TEAMS.itam.purpose);
+        html += purposeBlock("", "How the trees work together", COORDINATION);
+        html += '<div class="related">' + chip("Service Desk Supervisor", "role", "service-desk-supervisor") + chip("Configuration Management Supervisor", "role", "configuration-management-supervisor") + "</div>";
+      } else if (state.view === "itom") {
+        html += "<h2>Boundary with ITOM (Technology Operations)</h2>";
+        html += purposeBlock("", "Operating boundary", ITOM);
+        html += purposeBlock("", "Section purpose", TEAMS.section.purpose[0]);
+        html += '<div class="related">' + chip("Systems Support Analyst", "role", "systems-support-analyst") + chip("Network Support Analyst", "role", "network-support-analyst") + chip("Principal Technical Support Analyst", "role", "principal-technical-support-analyst") + "</div>";
+      } else if (state.view === "team") {
+        const team = TEAMS[state.id];
+        html += "<h2>" + escapeHtml(team.name) + "</h2>";
+        html += purposeBlock(team.id, "Team purpose", team.purpose);
+        html += purposeBlock("", "Section purpose", TEAMS.section.purpose[0]);
+        html += "<h3>Roles on this team</h3>";
+        html += '<div class="related">' + chip(team.lead, "role", team.leadId) + team.roles.map((id) => chip(byId[id].title, "role", id)).join("") + "</div>";
+        html += "<h3>How this team connects</h3><p>" + highlight(COORDINATION) + "</p>";
+      } else {
+        html += "<h2>Section purpose and responsibilities</h2>";
+        TEAMS.section.purpose.forEach((p) => { html += "<p>" + highlight(p) + "</p>"; });
+        html += purposeBlock("itsm", TEAMS.itsm.name, TEAMS.itsm.purpose);
+        html += purposeBlock("itam", TEAMS.itam.name, TEAMS.itam.purpose);
+        html += purposeBlock("", "Cross-tree coordination", COORDINATION);
+        html += purposeBlock("", "ITOM boundary", ITOM);
+        html += '<div class="related">' + chip("IT Service Management Manager", "role", "itsm-manager") + chip("ITSM tree", "team", "itsm") + chip("ITAM tree", "team", "itam") + "</div>";
+      }
+      detailBody.innerHTML = html;
+    }
+
+    function renderSummary() {
+      const body = document.getElementById("summary-body");
+      body.innerHTML = POSITIONS.map((role) => {
+        const selected = state.view === "role" && state.id === role.id ? " selected" : "";
+        return "<tr>" +
+          '<td><button class="summary-row' + selected + '" type="button" data-role="' + role.id + '">' + escapeHtml(role.title) + "</button></td>" +
+          "<td>" + escapeHtml(GROUPS[role.id]) + "</td>" +
+          "<td>" + escapeHtml(role.reportsTo) + "</td>" +
+          "<td>" + escapeHtml(role.flsa) + "</td>" +
+          "<td>" + escapeHtml(role.directReports) + "</td>" +
+        "</tr>";
+      }).join("");
+    }
+
+    function renderChartState() {
+      document.querySelectorAll("[data-role]").forEach((el) => {
+        const role = byId[el.getAttribute("data-role")];
+        const selected = state.view === "role" && state.id === role.id;
+        el.classList.toggle("selected", selected);
+        el.classList.toggle("dim", Boolean(state.query.trim()) && !matchesQuery(role));
+        const existing = el.querySelector(".match-dot");
+        if (existing) existing.remove();
+        if (state.query.trim() && matchesQuery(role)) {
+          const dot = document.createElement("span");
+          dot.className = "match-dot";
+          dot.textContent = "Match";
+          (el.querySelector(".title") || el).appendChild(dot);
+        }
+      });
+      document.querySelectorAll("[data-team]").forEach((el) => {
+        const team = el.getAttribute("data-team");
+        el.classList.toggle("selected", state.view === "team" && state.id === team);
+      });
+      document.querySelectorAll(".tree").forEach((tree) => {
+        const key = tree.getAttribute("data-tree");
+        const focusTeam = state.view === "team" ? state.id : (state.view === "role" ? TEAM_OF[state.id] : null);
+        tree.classList.toggle("dim", focusTeam === "itsm" || focusTeam === "itam" ? focusTeam !== key : false);
+      });
+      document.querySelectorAll("[data-view]").forEach((el) => {
+        el.classList.toggle("selected", state.view === el.getAttribute("data-view"));
+      });
+    }
+
+    function renderResults() {
+      const q = state.query.trim().toLowerCase();
+      if (!q) {
+        resultsBox.hidden = true;
+        resultsBox.innerHTML = "";
+        return;
+      }
+      const hits = POSITIONS.filter(matchesQuery);
+      resultsBox.hidden = false;
+      if (!hits.length) {
+        resultsBox.innerHTML = '<div class="empty-search">No roles match that search.</div>';
+        return;
+      }
+      resultsBox.innerHTML = '<div class="results">' + hits.map((role) => {
+        const snippetSource = role.duties.find((d) => d.toLowerCase().includes(q)) || role.summary[0];
+        return '<button class="result" type="button" data-role="' + role.id + '"><strong>' + escapeHtml(role.title) + "</strong><span>" + escapeHtml(GROUPS[role.id] + " · " + snippetSource.slice(0, 110)) + (snippetSource.length > 110 ? "…" : "") + "</span></button>";
+      }).join("") + "</div>";
+    }
+
+    function render() {
+      renderChartState();
+      renderSummary();
+      renderResults();
+      if (state.view === "role") renderRole(byId[state.id]);
+      else renderSectionLike();
+    }
+
+    document.body.addEventListener("click", (event) => {
+      const tab = event.target.closest("[data-tab]");
+      if (tab) {
+        state.tab = tab.getAttribute("data-tab");
+        render();
+        return;
+      }
+      const jump = event.target.closest("[data-jump-view]");
+      if (jump) {
+        select(jump.getAttribute("data-jump-view"), jump.getAttribute("data-jump-id") || null);
+        return;
+      }
+      const roleBtn = event.target.closest("[data-role]");
+      if (roleBtn) {
+        select("role", roleBtn.getAttribute("data-role"), "overview");
+        return;
+      }
+      const teamBtn = event.target.closest("[data-team]");
+      if (teamBtn) {
+        select("team", teamBtn.getAttribute("data-team"));
+        return;
+      }
+      const viewBtn = event.target.closest("[data-view]");
+      if (viewBtn) select(viewBtn.getAttribute("data-view"), null);
+    });
+
+    searchInput.addEventListener("input", () => {
+      state.query = searchInput.value;
+      render();
+    });
+    document.getElementById("clear-search").addEventListener("click", () => {
+      state.query = "";
+      searchInput.value = "";
+      render();
+      searchInput.focus();
+    });
+    document.getElementById("print-view").addEventListener("click", () => window.print());
+    window.addEventListener("hashchange", () => {
+      const next = readHash();
+      state.view = next.view;
+      state.id = next.id;
+      render();
+    });
+
+    const initial = readHash();
+    state.view = initial.view;
+    state.id = initial.id;
+    render();
+  </script>
+</body>
+</html>
