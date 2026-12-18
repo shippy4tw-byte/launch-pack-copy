@@ -185,7 +185,7 @@
       display: block;
     }
     .node:hover { border-color: #9aabba; }
-    .node.selected, .team-head.selected, .band.selected, .summary-row.selected {
+    .node.selected, .team-head.selected, .band.selected {
       border-color: var(--navy);
       box-shadow: inset 3px 0 0 var(--navy);
     }
@@ -337,6 +337,9 @@
       letter-spacing: 0.03em;
       text-transform: uppercase;
     }
+    .summary-table tr.selected td {
+      background: #e4eef7;
+    }
     .summary-row {
       width: 100%;
       border: 0;
@@ -345,6 +348,7 @@
       color: var(--navy);
       font-weight: 700;
       cursor: pointer;
+      box-shadow: none;
       padding: 0;
     }
 
@@ -1058,9 +1062,9 @@
     function renderSummary() {
       const body = document.getElementById("summary-body");
       body.innerHTML = POSITIONS.map((role) => {
-        const selected = state.view === "role" && state.id === role.id ? " selected" : "";
-        return "<tr>" +
-          '<td><button class="summary-row' + selected + '" type="button" data-role="' + role.id + '">' + escapeHtml(role.title) + "</button></td>" +
+        const selected = state.view === "role" && state.id === role.id ? " class=\"selected\"" : "";
+        return "<tr" + selected + ">" +
+          '<td><button class="summary-row" type="button" data-role="' + role.id + '">' + escapeHtml(role.title) + "</button></td>" +
           "<td>" + escapeHtml(GROUPS[role.id]) + "</td>" +
           "<td>" + escapeHtml(role.reportsTo) + "</td>" +
           "<td>" + escapeHtml(role.flsa) + "</td>" +
