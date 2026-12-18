@@ -576,7 +576,9 @@
           <button class="btn btn-primary" type="button" id="save-edits" hidden>Save</button>
           <button class="btn" type="button" id="export-all">Export All Job Descriptions</button>
           <button class="btn" type="button" id="import-jd">Import job description</button>
+          <button class="btn" type="button" id="import-all">Import All Job Descriptions</button>
           <input id="import-file" type="file" accept=".docx,.html,.htm,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/html" hidden />
+          <input id="import-all-files" type="file" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" multiple hidden />
         </div>
         <p class="edit-status" id="edit-status" hidden></p>
         <p class="edit-status" id="import-status" hidden></p>
@@ -1491,6 +1493,14 @@
         : "Imported " + role.title + " from " + source + ", but the browser could not save the change.");
     }
 
+    function previewSectionKey(text) {
+      const value = text.replace(/\s+/g, " ").trim().toLowerCase().replace(/:$/, "");
+      if (value === "section purpose") return "section0";
+      if (value === "it service management tree" || value === "itsm tree") return "itsm";
+      if (value === "it asset configuration" || value === "it asset and configuration management tree" || value === "it asset & configuration management tree" || value === "configuration management tree" || value === "itam tree") return "itam";
+      return null;
+    }
+
     function sectionKey(text) {
       const value = text.replace(/\s+/g, " ").trim().toLowerCase().replace(/:$/, "");
       if (value === "job summary") return "summary";
@@ -1606,7 +1616,7 @@
       if (!doc.documentElement || (doc.documentElement.localName || "") === "parsererror") {
         throw new Error("The Word document text could not be read.");
       }
-      const parsed = { title: "", summary: [], duties: [], ksa: [], minimum: [], preferred: [], benefits: [], physical: [] };
+      const parsed = { title: "", salaryGrade: "", jobCode: "", directReports: "", flsa: "", reportsTo: "", department: "", revolvingDoor: "", location: "", metaSeen: {}, summary: [], duties: [], ksa: [], minimum: [], preferred: [], benefits: [], physical: [], preview: {} };
       let current = null;
       const body = descendantsByLocalName(doc, "body")[0];
       if (!body) throw new Error("The Word document text could not be read.");
@@ -1617,11 +1627,31 @@
           if (!text) return;
           const titleMatch = text.match(/^Position Title:\s*(.+)$/i);
           if (titleMatch) parsed.title = titleMatch[1].trim();
+          const metaMatch = text.match(/^(Salary Grade|Job Code|Direct Reporting Staff|FLSA Status|FLSA|Reports to|Reports due|Department|Revolving Door|Work Location):\s*(.*)$/i);
+          if (metaMatch) {
+            const label = metaMatch[1].toLowerCase();
+            const value = metaMatch[2].trim();
+            if (label === "salary grade") { parsed.salaryGrade = value; parsed.metaSeen.salaryGrade = true; }
+            else if (label === "job code") { parsed.jobCode = value; parsed.metaSeen.jobCode = true; }
+            else if (label === "direct reporting staff") { parsed.directReports = value; parsed.metaSeen.directReports = true; }
+            else if (label === "flsa status" || label === "flsa") { parsed.flsa = value; parsed.metaSeen.flsa = true; }
+            else if (label === "reports to" || label === "reports due") { parsed.reportsTo = value; parsed.metaSeen.reportsTo = true; }
+            else if (label === "department") { parsed.department = value; parsed.metaSeen.department = true; }
+            else if (label === "revolving door") { parsed.revolvingDoor = value; parsed.metaSeen.revolvingDoor = true; }
+            else if (label === "work location") { parsed.location = value; parsed.metaSeen.location = true; }
+          }
+          const previewKey = previewSectionKey(text);
+          if (previewKey) { current = "preview:" + previewKey; return; }
           const key = sectionKey(text);
           if (key) { current = key; return; }
           if (/^Employee Signature:/i.test(text) || /^ACTIVITY/i.test(text)) { current = null; return; }
+          if (current && current.indexOf("preview:") === 0) {
+            const previewField = current.slice(8);
+            parsed.preview[previewField] = parsed.preview[previewField] ? parsed.preview[previewField] + " " + text : text;
+            return;
+          }
           if (current === "summary") parsed.summary.push(text);
-          else if (current && current !== "physical" && !/^Position Title:|^Salary Grade:|^Job Code:|^Direct Reporting Staff:|^FLSA Status:|^Reports to:|^Department:|^Revolving Door:|^Work Location:/i.test(text)) {
+          else if (current && current !== "physical" && !/^Position Title:|^Salary Grade:|^Job Code:|^Direct Reporting Staff:|^FLSA Status:|^FLSA:|^Reports to:|^Reports due:|^Department:|^Revolving Door:|^Work Location:/i.test(text)) {
             parsed[current].push(text);
           }
         } else if (name === "tbl") {
@@ -1650,6 +1680,54 @@
         return parseDocxXml(new TextDecoder().decode(documentXml));
       }
       throw new Error("Import a .docx or .html job description file.");
+    }
+
+    function applyImportedRole(role, parsed) {
+      role.summary = parsed.summary.slice();
+      role.duties = parsed.duties.slice();
+      role.ksa = parsed.ksa.slice();
+      role.minimum = parsed.minimum.slice();
+      role.preferred = parsed.preferred.slice();
+      role.benefits = parsed.benefits.slice();
+      role.physical = parsed.physical.map((row) => ({ activity: row.activity, level: row.level }));
+      if (parsed.title) role.title = parsed.title;
+      ["salaryGrade", "jobCode", "directReports", "flsa", "reportsTo", "department", "revolvingDoor", "location"].forEach((key) => {
+        if (parsed.metaSeen && parsed.metaSeen[key] && typeof parsed[key] === "string") role[key] = parsed[key];
+      });
+      if (parsed.preview) {
+        Object.keys(parsed.preview).forEach((key) => {
+          if (Object.prototype.hasOwnProperty.call(preview, key) && parsed.preview[key]) preview[key] = parsed.preview[key];
+        });
+      }
+    }
+
+    async function importAllJobDescriptions(files) {
+      const selected = Array.from(files || []).filter((file) => file.name.toLowerCase().endsWith(".docx"));
+      if (!selected.length) throw new Error("Select one or more Word job description files.");
+      captureEdits();
+      const prepared = [];
+      const unmatched = [];
+      for (const file of selected) {
+        const parsed = await parseImportFile(file);
+        const role = roleByTitle(parsed.title);
+        if (!role) unmatched.push(file.name + (parsed.title ? " (" + parsed.title + ")" : ""));
+        else prepared.push({ role: role, parsed: parsed, fileName: file.name });
+      }
+      if (!prepared.length) throw new Error("None of the selected Word documents matched a position title.");
+      const lines = prepared.map((item) => item.role.title);
+      let message = "Import will update these roles:\n" + lines.map((title) => "• " + title).join("\n");
+      if (unmatched.length) message += "\n\nThese files will be skipped:\n" + unmatched.map((name) => "• " + name).join("\n");
+      if (!window.confirm(message)) {
+        setImportStatus("Import cancelled. No job descriptions were changed.");
+        return;
+      }
+      prepared.forEach((item) => applyImportedRole(item.role, item.parsed));
+      const saved = persistEdits();
+      state.editMode = false;
+      select("role", prepared[0].role.id);
+      setImportStatus(saved
+        ? "Imported " + prepared.length + " job description" + (prepared.length === 1 ? "" : "s") + ". The detail pane shows " + prepared[0].role.title + "."
+        : "Imported " + prepared.length + " job description" + (prepared.length === 1 ? "" : "s") + ", but the browser could not save the change.");
     }
 
     function downloadDocx(role, revokeAfter) {
@@ -1755,6 +1833,19 @@
     });
     document.getElementById("import-jd").addEventListener("click", () => {
       document.getElementById("import-file").click();
+    });
+    document.getElementById("import-all").addEventListener("click", () => {
+      document.getElementById("import-all-files").click();
+    });
+    document.getElementById("import-all-files").addEventListener("change", async (event) => {
+      const files = Array.from(event.target.files || []);
+      event.target.value = "";
+      if (!files.length) return;
+      try {
+        await importAllJobDescriptions(files);
+      } catch (err) {
+        setImportStatus(err && err.message ? err.message : "The job descriptions could not be imported.");
+      }
     });
     document.getElementById("import-file").addEventListener("change", async (event) => {
       const file = event.target.files && event.target.files[0];
