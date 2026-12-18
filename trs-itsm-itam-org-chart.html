@@ -766,7 +766,10 @@
           ["summary", "duties", "ksa", "minimum", "preferred", "benefits"].forEach((key) => {
             if (Array.isArray(edit[key])) role[key] = edit[key].slice();
           });
-          if (Array.isArray(edit.physical)) role.physical = edit.physical.map((row) => ({ activity: row.activity, level: row.level }));
+          if (Array.isArray(edit.physical)) {
+            const rows = edit.physical.filter((row) => row && typeof row.activity === "string" && LEVEL_LABEL[row.level]);
+            if (rows.length) role.physical = rows.map((row) => ({ activity: row.activity, level: row.level }));
+          }
         });
       } catch (err) {
         /* Keep the source job descriptions if saved edits cannot be read. */
@@ -786,7 +789,12 @@
           physical: role.physical
         };
       });
-      localStorage.setItem(EDIT_STORE, JSON.stringify(saved));
+      try {
+        localStorage.setItem(EDIT_STORE, JSON.stringify(saved));
+        return true;
+      } catch (err) {
+        return false;
+      }
     }
 
     function rememberTab(tab) {
@@ -853,7 +861,12 @@
     }
 
     function readHash() {
-      const hash = decodeURIComponent(location.hash.replace(/^#/, ""));
+      let hash = "";
+      try {
+        hash = decodeURIComponent(location.hash.replace(/^#/, ""));
+      } catch (err) {
+        return { view: "section", id: null };
+      }
       if (hash.startsWith("role/")) {
         const id = hash.slice(5);
         if (byId[id]) return { view: "role", id };
@@ -1073,6 +1086,7 @@
     function renderChartState() {
       document.querySelectorAll("[data-role]").forEach((el) => {
         const role = byId[el.getAttribute("data-role")];
+        if (!role) return;
         const selected = state.view === "role" && state.id === role.id;
         el.classList.toggle("selected", selected);
         el.classList.toggle("dim", Boolean(state.query.trim()) && !matchesQuery(role));
@@ -1383,11 +1397,13 @@
       role.preferred = parsed.preferred.slice();
       role.benefits = parsed.benefits.slice();
       role.physical = parsed.physical.map((row) => ({ activity: row.activity, level: row.level }));
-      persistEdits();
+      const saved = persistEdits();
       state.editMode = false;
       select("role", role.id);
       const source = matched ? "the position title in the file" : "the selected position";
-      setImportStatus("Imported " + role.title + " from " + source + ". The detail pane now shows the imported job description.");
+      setImportStatus(saved
+        ? "Imported " + role.title + " from " + source + ". The detail pane now shows the imported job description."
+        : "Imported " + role.title + " from " + source + ", but the browser could not save the change.");
     }
 
     function sectionKey(text) {
@@ -1555,16 +1571,20 @@
       captureEdits();
       const role = byId[roleId];
       if (!role) return;
-      const bytes = buildDocx(role);
-      const blob = new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
-      const link = document.createElement("a");
-      const url = URL.createObjectURL(blob);
-      link.href = url;
-      link.download = role.title + " Job Description.docx";
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      try {
+        const bytes = buildDocx(role);
+        const blob = new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+        const link = document.createElement("a");
+        const url = URL.createObjectURL(blob);
+        link.href = url;
+        link.download = role.title + " Job Description.docx";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+      } catch (err) {
+        setImportStatus("The Word document could not be created.");
+      }
     }
 
     function render() {
@@ -1639,10 +1659,10 @@
     document.getElementById("edit-toggle").addEventListener("click", () => {
       if (state.editMode) {
         captureEdits();
-        persistEdits();
+        const saved = persistEdits();
         state.editMode = false;
         render();
-        setEditStatus("Edit mode is off. Saved changes stay in this browser.");
+        setEditStatus(saved ? "Edit mode is off. Saved changes stay in this browser." : "Edit mode is off, but the browser could not save the changes.");
         document.getElementById("edit-status").hidden = false;
         return;
       }
@@ -1651,9 +1671,9 @@
     });
     document.getElementById("save-edits").addEventListener("click", () => {
       captureEdits();
-      persistEdits();
+      const saved = persistEdits();
       render();
-      setEditStatus("Changes saved in this browser.");
+      setEditStatus(saved ? "Changes saved in this browser." : "The browser could not save the changes.");
     });
     window.addEventListener("hashchange", () => {
       captureEdits();
