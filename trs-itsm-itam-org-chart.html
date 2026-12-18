@@ -441,6 +441,16 @@
       color: inherit;
       padding: 0 1px;
     }
+    .edit-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .edit-actions[hidden] { display: none; }
+    .edit-status { margin: 0; color: var(--muted); font-size: 12px; }
+    .editing [contenteditable="true"] {
+      outline: 1px dashed #8aa0b5;
+      background: #fffdf6;
+      border-radius: 4px;
+      padding: 2px 4px;
+    }
+    body.editing .detail-panel { box-shadow: inset 0 0 0 2px #0d3b66; }
     .related {
       display: flex;
       flex-wrap: wrap;
@@ -544,6 +554,11 @@
         </div>
         <div id="results" hidden></div>
         <button class="btn" type="button" id="print-view">Print current view</button>
+        <div class="edit-actions">
+          <button class="btn" type="button" id="edit-toggle" aria-pressed="false">Edit</button>
+          <button class="btn btn-primary" type="button" id="save-edits" hidden>Save</button>
+        </div>
+        <p class="edit-status" id="edit-status" hidden></p>
       </div>
     </div>
   </header>
@@ -731,7 +746,56 @@
     };
 
     const byId = Object.fromEntries(POSITIONS.map((p) => [p.id, p]));
-    const state = { view: "section", id: null, tab: "overview", query: "" };
+    const state = { view: "section", id: null, tab: "overview", query: "", editMode: false };
+    const EDIT_STORE = "trs-itsm-jd-edits";
+    const TAB_STORE = "trs-itsm-last-tab";
+    const VALID_TABS = ["overview", "duties", "qualifications", "physical", "benefits"];
+
+    function loadSavedEdits() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(EDIT_STORE) || "{}");
+        POSITIONS.forEach((role) => {
+          const edit = saved[role.id];
+          if (!edit) return;
+          ["summary", "duties", "ksa", "minimum", "preferred", "benefits"].forEach((key) => {
+            if (Array.isArray(edit[key])) role[key] = edit[key].slice();
+          });
+        });
+      } catch (err) {
+        /* Keep the source job descriptions if saved edits cannot be read. */
+      }
+    }
+
+    function persistEdits() {
+      const saved = {};
+      POSITIONS.forEach((role) => {
+        saved[role.id] = {
+          summary: role.summary,
+          duties: role.duties,
+          ksa: role.ksa,
+          minimum: role.minimum,
+          preferred: role.preferred,
+          benefits: role.benefits
+        };
+      });
+      localStorage.setItem(EDIT_STORE, JSON.stringify(saved));
+    }
+
+    function rememberTab(tab) {
+      if (!VALID_TABS.includes(tab)) return;
+      state.tab = tab;
+      try { sessionStorage.setItem(TAB_STORE, tab); } catch (err) { /* Session storage may be unavailable for a local file. */ }
+    }
+
+    function restoreTab() {
+      try {
+        const tab = sessionStorage.getItem(TAB_STORE);
+        if (VALID_TABS.includes(tab)) state.tab = tab;
+      } catch (err) { /* Keep the in-memory tab if session storage is unavailable. */ }
+    }
+
+    loadSavedEdits();
+    restoreTab();
 
     const searchInput = document.getElementById("search");
     const resultsBox = document.getElementById("results");
@@ -796,11 +860,52 @@
       return { view: "section", id: null };
     }
 
+    function editableAttr(enabled) {
+      return enabled ? ' contenteditable="true" spellcheck="true"' : "";
+    }
+
+    function readEditableList(listName) {
+      return Array.from(detailBody.querySelectorAll('[data-edit-list="' + listName + '"] [contenteditable="true"]'))
+        .map((node) => node.innerText.replace(/\s+/g, " ").trim())
+        .filter(Boolean);
+    }
+
+    function captureEdits() {
+      if (!state.editMode || state.view !== "role" || !state.id) return false;
+      const role = byId[state.id];
+      const summaryNodes = detailBody.querySelectorAll('[data-edit-list="summary"] [contenteditable="true"]');
+      if (!summaryNodes.length && !detailBody.querySelector("[contenteditable='true']")) return false;
+      if (summaryNodes.length) {
+        role.summary = Array.from(summaryNodes).map((node) => node.innerText.replace(/\s+/g, " ").trim()).filter(Boolean);
+      }
+      ["duties", "ksa", "minimum", "preferred", "benefits"].forEach((key) => {
+        if (detailBody.querySelector('[data-edit-list="' + key + '"]')) role[key] = readEditableList(key);
+      });
+      return true;
+    }
+
+    function setEditStatus(message) {
+      const status = document.getElementById("edit-status");
+      status.hidden = !message;
+      status.textContent = message || "";
+    }
+
+    function syncEditControls() {
+      const toggle = document.getElementById("edit-toggle");
+      const save = document.getElementById("save-edits");
+      toggle.setAttribute("aria-pressed", state.editMode ? "true" : "false");
+      toggle.textContent = state.editMode ? "Exit edit mode" : "Edit";
+      save.hidden = !state.editMode;
+      document.body.classList.toggle("editing", state.editMode);
+      if (!state.editMode) setEditStatus("");
+      else setEditStatus(state.view === "role" ? "Edit mode is on. Change the text, then save." : "Open a position to edit its job description.");
+    }
+
     function select(view, id, tab) {
+      captureEdits();
       state.view = view;
       state.id = id || null;
-      if (tab) state.tab = tab;
-      else if (view === "role") state.tab = state.tab || "overview";
+      if (tab) rememberTab(tab);
       setHash();
       render();
       if (window.matchMedia("(max-width: 980px)").matches) {
@@ -816,8 +921,9 @@
       return '<button class="chip" type="button" data-jump-view="' + view + '" data-jump-id="' + (id || "") + '">' + escapeHtml(label) + '</button>';
     }
 
-    function list(items) {
-      return "<ul>" + items.map((item) => "<li>" + highlight(item) + "</li>").join("") + "</ul>";
+    function list(items, listName) {
+      const editing = state.editMode && listName;
+      return '<ul data-edit-list="' + (listName || "") + '">' + items.map((item) => "<li" + editableAttr(editing) + ">" + (editing ? escapeHtml(item) : highlight(item)) + "</li>").join("") + "</ul>";
     }
 
     function relatedFor(role) {
@@ -858,25 +964,25 @@
 
       let body = "";
       if (state.tab === "overview") {
-        body = role.summary.map((p) => "<p>" + highlight(p) + "</p>").join("");
+        body = '<div data-edit-list="summary">' + role.summary.map((p) => "<p" + editableAttr(state.editMode) + ">" + (state.editMode ? escapeHtml(p) : highlight(p)) + "</p>").join("") + "</div>";
         body += "<h3>Where this role sits</h3>";
         body += "<p>" + highlight(role.title + " reports to " + role.reportsTo + ". Direct reporting staff: " + role.directReports + ". " + role.flsa + ". " + role.location + ".") + "</p>";
         body += relatedFor(role);
       } else if (state.tab === "duties") {
         const q = state.query.trim().toLowerCase();
         const duties = q ? role.duties.filter((d) => d.toLowerCase().includes(q) || true) : role.duties;
-        body = list(duties);
+        body = list(duties, "duties");
         if (q) body += '<p class="note">Matching phrases are highlighted. The full duty list stays available so the description remains complete.</p>';
       } else if (state.tab === "qualifications") {
-        body = "<h3>Knowledge, skills, and abilities</h3>" + list(role.ksa);
-        body += "<h3>Minimum requirements</h3>" + list(role.minimum);
-        body += "<h3>Preferred qualifications</h3>" + list(role.preferred);
+        body = "<h3>Knowledge, skills, and abilities</h3>" + list(role.ksa, "ksa");
+        body += "<h3>Minimum requirements</h3>" + list(role.minimum, "minimum");
+        body += "<h3>Preferred qualifications</h3>" + list(role.preferred, "preferred");
       } else if (state.tab === "physical") {
         body = "<p>Hours per day, as marked on the review job description.</p><table class=\"phys\"><thead><tr><th>Activity</th><th>Frequency</th></tr></thead><tbody>";
         body += role.physical.map((row) => "<tr><td>" + escapeHtml(row.activity) + '</td><td><span class="level ' + row.level + '">' + escapeHtml(LEVEL_LABEL[row.level]) + "</span></td></tr>").join("");
         body += "</tbody></table>";
       } else {
-        body = list(role.benefits);
+        body = list(role.benefits, "benefits");
       }
 
       detailBody.innerHTML =
@@ -1010,12 +1116,14 @@
       renderResults();
       if (state.view === "role") renderRole(byId[state.id]);
       else renderSectionLike();
+      syncEditControls();
     }
 
     document.body.addEventListener("click", (event) => {
       const tab = event.target.closest("[data-tab]");
       if (tab) {
-        state.tab = tab.getAttribute("data-tab");
+        captureEdits();
+        rememberTab(tab.getAttribute("data-tab"));
         render();
         return;
       }
@@ -1026,7 +1134,7 @@
       }
       const roleBtn = event.target.closest("[data-role]");
       if (roleBtn) {
-        select("role", roleBtn.getAttribute("data-role"), "overview");
+        select("role", roleBtn.getAttribute("data-role"));
         return;
       }
       const teamBtn = event.target.closest("[data-team]");
@@ -1039,17 +1147,39 @@
     });
 
     searchInput.addEventListener("input", () => {
+      captureEdits();
       state.query = searchInput.value;
       render();
     });
     document.getElementById("clear-search").addEventListener("click", () => {
+      captureEdits();
       state.query = "";
       searchInput.value = "";
       render();
       searchInput.focus();
     });
     document.getElementById("print-view").addEventListener("click", () => window.print());
+    document.getElementById("edit-toggle").addEventListener("click", () => {
+      if (state.editMode) {
+        captureEdits();
+        persistEdits();
+        state.editMode = false;
+        render();
+        setEditStatus("Edit mode is off. Saved changes stay in this browser.");
+        document.getElementById("edit-status").hidden = false;
+        return;
+      }
+      state.editMode = true;
+      render();
+    });
+    document.getElementById("save-edits").addEventListener("click", () => {
+      captureEdits();
+      persistEdits();
+      render();
+      setEditStatus("Changes saved in this browser.");
+    });
     window.addEventListener("hashchange", () => {
+      captureEdits();
       const next = readHash();
       state.view = next.view;
       state.id = next.id;
