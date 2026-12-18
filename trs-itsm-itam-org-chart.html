@@ -491,6 +491,19 @@
     .level.occasionally { color: #3d4c5c; }
     .level.frequently { color: var(--teal); }
     .level.constantly { color: var(--navy); }
+    .freq-toggle {
+      width: 100%;
+      max-width: 240px;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      background: var(--white);
+      color: var(--ink);
+      padding: 4px 6px;
+    }
+    .freq-toggle:disabled {
+      color: var(--ink);
+      background: #f8fafb;
+    }
     .results {
       margin-top: 8px;
       border: 1px solid var(--line);
@@ -750,6 +763,12 @@
       frequently: "Frequently (3–5 hours)",
       constantly: "Constantly (5–7 hours)"
     };
+    const FREQUENCY_OPTIONS = [
+      ["never", "Never (0 hours)"],
+      ["occasionally", "Occasionally (up to 3 hours)"],
+      ["frequently", "Frequently (3 to 5 hours)"],
+      ["constantly", "Constantly (5 to 7 hours)"]
+    ];
 
     const byId = Object.fromEntries(POSITIONS.map((p) => [p.id, p]));
     const state = { view: "section", id: null, tab: "overview", query: "", editMode: false };
@@ -999,7 +1018,10 @@
         body += "<h3>Preferred qualifications</h3>" + list(role.preferred, "preferred");
       } else if (state.tab === "physical") {
         body = "<p>Hours per day, as marked on the review job description.</p><table class=\"phys\"><thead><tr><th>Activity</th><th>Frequency</th></tr></thead><tbody>";
-        body += role.physical.map((row) => "<tr><td>" + escapeHtml(row.activity) + '</td><td><span class="level ' + row.level + '">' + escapeHtml(LEVEL_LABEL[row.level]) + "</span></td></tr>").join("");
+        body += role.physical.map((row, index) => {
+          const options = FREQUENCY_OPTIONS.map(([value, label]) => '<option value="' + value + '"' + (row.level === value ? " selected" : "") + ">" + escapeHtml(label) + "</option>").join("");
+          return "<tr><td>" + escapeHtml(row.activity) + '</td><td><select class="freq-toggle" data-physical-index="' + index + '" aria-label="' + escapeHtml(row.activity + " frequency") + '"' + (state.editMode ? "" : " disabled") + ">" + options + "</select></td></tr>";
+        }).join("");
         body += "</tbody></table>";
       } else {
         body = list(role.benefits, "benefits");
@@ -1628,6 +1650,14 @@
       if (viewBtn) select(viewBtn.getAttribute("data-view"), null);
     });
 
+    detailBody.addEventListener("change", (event) => {
+      const toggle = event.target.closest("[data-physical-index]");
+      if (!toggle || !state.editMode || state.view !== "role" || !state.id) return;
+      const role = byId[state.id];
+      const index = Number(toggle.getAttribute("data-physical-index"));
+      if (!role.physical[index] || !LEVEL_LABEL[toggle.value]) return;
+      role.physical[index].level = toggle.value;
+    });
     searchInput.addEventListener("input", () => {
       captureEdits();
       state.query = searchInput.value;
